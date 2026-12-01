@@ -96,7 +96,6 @@ async function state(){
   el("reconnect").hidden=true;
   el("save").hidden=false;
   el("simulationNotice").hidden=true;
-  el("practiceSection").hidden=false;
   setLedgers(state.ledgers||[]);
   el("tools").hidden=false;
   el("ibkrOffline").hidden=true;
@@ -112,7 +111,7 @@ async function state(){
     if(items.includes(old))select.value=old;
   }
   el("replayRun").disabled=!replayDatasets.length;
-  if(!replayDatasets.length)el("replayStatus").textContent="当前没有支持整股演练的历史行情快照。";
+  if(!replayDatasets.length)el("replayStatus").textContent="当前没有可回放的 SPY/BIL 冻结快照。";
   el("noDataset").hidden=Boolean(state.datasets.length);
   updateActions();
 }
@@ -465,193 +464,6 @@ el("replayRun").onclick=async()=>{
   finally{button.disabled=!el("replayDataset").value}
 };
 
-let practiceBusy=false, pendingTicket=null;
-const usd=cents=>(cents/100).toFixed(2);
-const orderFields=["ticker","side","amount","price"];
-let ticketRevision=0;
-function clearTradePreview(){
-  ticketRevision++;
-  el("tradePreview").hidden=true;
-}
-for(const field of orderFields)el(field).addEventListener("input",clearTradePreview);
-function renderMarks(holdings){
-  const list=el("marks");
-  const previous=new Map([...list.querySelectorAll("input")].map(input=>[input.dataset.symbol,input.value]));
-  list.replaceChildren();
-  el("markPanel").hidden=!Object.keys(holdings).length;
-  el("markResult").textContent="";
-  for(const symbol of Object.keys(holdings)){
-    const label=document.createElement("label");
-    label.textContent=symbol+" 每股参考价（USD）";
-    const input=document.createElement("input");
-    input.inputMode="decimal";
-    input.dataset.symbol=symbol;
-    input.value=previous.get(symbol)||"";
-    label.append(input);
-    list.append(label);
-  }
-}
-
-let batchVersion=0;
-async function showPracticeBatch(batch_id){
-  const seq=++batchVersion;
-  el("batchDetail").hidden=false;
-  el("batchSummary").textContent="正在读取批次…";
-  el("batchSource").textContent="";
-  try{
-    const batch=await api("practice",{action:"batch",batch_id});
-    if(seq!==batchVersion)return;
-    const before=batch.cash_before===null?"":" · 期初现金 "+usd(batch.cash_before)+" USD";
-    el("batchSummary").textContent="调仓 "+batch.batch_id.slice(0,8)+" · "+batch.utc+" UTC · "+batch.orders
-      +" 笔"+before+" · 期末现金 "+usd(batch.cash_after)+" USD · 费用 "+usd(batch.fee)+" USD";
-    el("batchSource").textContent=batch.source_csv||"此历史批次没有保存原始目标仓位。";
-  }catch(e){if(seq===batchVersion)el("batchSummary").textContent="读取失败 · "+e.message}
-}
-
-async function practice(action){
-  if(practiceBusy)return;
-  practiceBusy=true;el("openAccount").disabled=el("submitTrade").disabled=el("previewTrade").disabled=el("exportTrades").disabled=el("valueAccount").disabled=true;
-  try{
-    let body={action};
-    if(action==="open")body.capital=el("capital").value.trim();
-    if(action==="trade"||action==="preview"){
-      Object.assign(body,{symbol:el("ticker").value,side:el("side").value,quantity:el("amount").value,price:el("price").value.trim()});
-      if(action==="trade"){
-        const signature=JSON.stringify(body);
-        if(!pendingTicket||pendingTicket.signature!==signature)pendingTicket={signature,token:crypto.randomUUID()};
-        body.token=pendingTicket.token;
-      }
-    }
-    if(action!=="export")clearTradePreview();
-    const revision=ticketRevision;
-    if(action==="valuation"){
-      const inputs=[...el("marks").querySelectorAll("input")];
-      body.marks=Object.fromEntries(inputs.map(input=>[input.dataset.symbol,input.value.trim()]));
-      const data=await api("practice",body);
-      if(inputs.some(input=>body.marks[input.dataset.symbol]!==input.value.trim()))return;
-      el("markResult").textContent="持仓市值 "+usd(data.market_value)+" USD · 未实现盈亏 "+usd(data.unrealized_pnl)
-        +" USD · 账户总值 "+usd(data.equity)+" USD · 累计盈亏 "+usd(data.total_pnl)+" USD";
-      return;
-    }
-    const data=await api("practice",body);
-    if(action==="export"){
-      const url=URL.createObjectURL(new Blob(["\uFEFF",data.csv],{type:"text/csv;charset=utf-8"}));
-      const link=document.createElement("a");
-      link.href=url;
-      link.download="practice-orders.csv";
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-      el("practiceMsg").textContent="已导出 "+data.count+" 笔委托";
-      return;
-    }
-    if(action==="preview"){
-      if(revision!==ticketRevision)return;
-      const preview=el("tradePreview");
-      const expected=data.status==="成交"?"预计成交":"预计拒单（"+data.status+"）";
-      preview.textContent=expected+" · 委托金额 "+usd(data.value)+" USD · 费用 "+usd(data.fee)
-        +" USD · 预计现金 "+usd(data.cash)+" USD · "+data.symbol+" "+data.shares+" 股";
-      preview.hidden=false;
-      return;
-    }
-    if(action==="trade")pendingTicket=null;
-    el("practiceOpen").hidden=data.open;el("ticket").hidden=!data.open;
-    el("practiceMsg").textContent=action==="trade"?"委托结果 · "+data.outcome:"";
-    if(!data.open)return;
-    renderMarks(data.holdings);
-    clearPlan();
-    const holdings=Object.entries(data.holdings).map(([s,q])=>s+" "+q+" 股").join("，")||"空仓";
-    el("positions").textContent="现金 "+usd(data.cash)+" USD · "+holdings;
-    if(data.audit){
-      const a=data.audit, baseline=a.origin==="inferred"?"旧账本推算期初":"期初本金";
-      el("positions").textContent+=" ｜ "+baseline+" "+usd(a.capital)+" USD · 已核对 "+a.count+" 笔 · 累计费用 "+usd(a.fees)+" USD";
-      el("practicePnl").textContent="已实现盈亏（FIFO、含费用） "+usd(a.realized_pnl)+" USD · 剩余持仓成本 "+usd(a.open_cost)+" USD";
-    }
-    const table=el("trades");table.replaceChildren();
-    batchVersion++;el("batchDetail").hidden=true;
-    const header=["时间 UTC","品种","股数","价格 USD","费用 USD","结果","调仓批次"];
-    const head=table.insertRow();
-    for(const label of header){
-      const cell=document.createElement("th");cell.textContent=label;head.append(cell);
-    }
-    for(const order of data.orders){
-      const row=table.insertRow();
-      for(const value of [order.time,order.symbol,order.qty,usd(order.price),usd(order.fee),order.status]){
-        row.insertCell().textContent=value;
-      }
-      const cell=row.insertCell();
-      if(order.batch_id){
-        const button=document.createElement("button");
-        button.textContent=order.batch_id.slice(0,8);
-        button.title="查看调仓草案";
-        button.onclick=()=>showPracticeBatch(order.batch_id);
-        cell.append(button);
-      }
-    }
-  }catch(e){el(action==="valuation"?"markResult":"practiceMsg").textContent="操作失败 · "+e.message}
-  finally{practiceBusy=false;el("openAccount").disabled=el("submitTrade").disabled=el("previewTrade").disabled=el("exportTrades").disabled=el("valueAccount").disabled=false}
-}
-el("practicePanel").ontoggle=()=>{if(el("practicePanel").open)practice("view")};
-el("openAccount").onclick=()=>practice("open");
-el("submitTrade").onclick=()=>practice("trade");
-el("previewTrade").onclick=()=>practice("preview");
-el("exportTrades").onclick=()=>practice("export");
-el("marks").oninput=()=>{el("markResult").textContent=""};
-el("valueAccount").onclick=()=>practice("valuation");
-
-let planVersion=0, pendingPlan=null;
-function clearPlan(){
-  planVersion++;pendingPlan=null;el("recordPlan").disabled=true;
-  el("planStatus").textContent="";
-  el("planRows").replaceChildren();
-}
-el("planCsv").oninput=clearPlan;
-el("planRun").onclick=async()=>{
-  clearPlan();
-  const seq=planVersion, button=el("planRun");
-  button.disabled=true;
-  el("planStatus").textContent="正在核对练习账户…";
-  try{
-    const csv=el("planCsv").value;
-    const result=await api("order-plan",{csv});
-    if(seq!==planVersion)return;
-    el("planStatus").textContent="预计现金 "+usd(result.projected_cash_cents)+" USD · 费用 "
-      +usd(result.total_fee_cents)+" USD · "+result.orders.length+" 笔草案";
-    if(result.orders.length){
-      pendingPlan={csv,count:result.count,revision:result.revision};
-      el("recordPlan").disabled=false;
-    }
-    const bySymbol=new Map(result.orders.map(order=>[order.symbol,order]));
-    const rows=[["品种","目标股数","预计股数","买卖股数","费用 USD"]];
-    for(const [symbol,target] of Object.entries(result.target_shares)){
-      const order=bySymbol.get(symbol);
-      rows.push([symbol,target,result.holdings[symbol],order?.signed_shares||0,usd(order?.fee_cents||0)]);
-    }
-    for(const [i,values] of rows.entries()){
-      const row=el("planRows").insertRow();
-      for(const value of values){
-        const cell=document.createElement(i?"td":"th");
-        cell.textContent=value;
-        row.append(cell);
-      }
-    }
-  }catch(e){if(seq===planVersion)el("planStatus").textContent="计算失败 · "+e.message}
-  finally{button.disabled=false}
-};
-
-el("recordPlan").onclick=async()=>{
-  if(!pendingPlan || practiceBusy)return;
-  const preview=pendingPlan;
-  clearPlan();
-  el("planStatus").textContent="正在记录模拟委托…";
-  el("planRun").disabled=true;
-  try{
-    const result=await api("practice",{action:"record-plan",...preview});
-    await practice("view");
-    el("planStatus").textContent="已记录 "+result.recorded+" 笔模拟委托 · 批次 "+result.batch_id.slice(0,8)+"。";
-  }catch(e){el("planStatus").textContent="记录失败 · "+e.message}
-  finally{el("planRun").disabled=false}
-};
-
 el("ibkrForm").onsubmit=async event=>{
   event.preventDefault();
   const button=el("ibkrDownload"), status=el("ibkrStatus");
@@ -666,7 +478,7 @@ el("ibkrForm").onsubmit=async event=>{
       price:el("ibkrPrice").value.trim()
     });
     downloadTicket(ticket);
-    status.textContent="文件已保存 · "+ticket.reference+"。请到 TWS 核对后发送。";
+    status.textContent="文件已保存 · "+ticket.reference+"。模拟交易请先确认 TWS 为 Paper 会话。";
     if(el("ibkrHistory").open)void loadTicketHistory();
   }catch(e){status.textContent="生成失败 · "+e.message}
   finally{button.disabled=!local}

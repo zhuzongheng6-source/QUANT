@@ -19,7 +19,7 @@
 
 - `GET /api/state` 返回平台标识、数据集、工作区标签、账本和项目列表。`GET /api/health` 返回工作区标识散列。
 - `POST /api/import` 接收 `csv`，返回数据集 ID。研究路由以 `name` 识别项目，创建用 `dataset`，保存用 `revision` 与 `code`，重跑及读取归档用 `id`，表格下载另传 `table`。
-- `POST /api/replay` 接收 `dataset,capital,method` 并返回 `id`，`/api/ledger` 用该 ID 读取对账结果。练习账户通过 `/api/practice` 的 `action` 选择操作。IBKR 记录用 `reference`、`status` 和 `filled` 跟踪。
+- `POST /api/replay` 接收 `dataset,capital,method` 并返回 `id`，`/api/ledger` 用该 ID 读取对账结果。网页「历史演练」沿用 #simulation。研究笔记可独立调用 `order_plan.plan_orders`。旧调用方继续使用 `/api/order-plan`，或通过 `/api/practice` 的 `action` 选择练习账户操作，沿用原 SQLite 账本。模拟交易时，先在 TWS 确认当前为 Paper 会话，再用 BasketTrader 导入 CSV，核对账户、合约、方向、数量和限价后自行发送。IBKR 记录用 `reference`、`status` 和 `filled` 跟踪。
 - 失败响应采用 `{"error":"…"}`。请求或业务校验失败通常为 400，主机或来源不符为 403，未知路径为 404，并发写请求冲突为 409。改动 JSON 字段、CSV 表头、日期、单位、归档结构或错误语义时，同时核查前端、CLI、笔记及旧数据调用方。
 
 ## 策略评价
