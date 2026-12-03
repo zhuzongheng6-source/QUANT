@@ -96,7 +96,6 @@ async function state(){
   el("reconnect").hidden=true;
   el("save").hidden=false;
   el("simulationNotice").hidden=true;
-  el("practiceSection").hidden=false;
   setLedgers(state.ledgers||[]);
   el("tools").hidden=false;
   el("ibkrOffline").hidden=true;
@@ -112,7 +111,7 @@ async function state(){
     if(items.includes(old))select.value=old;
   }
   el("replayRun").disabled=!replayDatasets.length;
-  if(!replayDatasets.length)el("replayStatus").textContent="当前没有支持整股演练的历史行情快照。";
+  if(!replayDatasets.length)el("replayStatus").textContent="当前没有可回放的 SPY/BIL 冻结快照。";
   el("noDataset").hidden=Boolean(state.datasets.length);
   updateActions();
 }
@@ -465,193 +464,6 @@ el("replayRun").onclick=async()=>{
   finally{button.disabled=!el("replayDataset").value}
 };
 
-let practiceBusy=false, pendingTicket=null;
-const usd=cents=>(cents/100).toFixed(2);
-const orderFields=["ticker","side","amount","price"];
-let ticketRevision=0;
-function clearTradePreview(){
-  ticketRevision++;
-  el("tradePreview").hidden=true;
-}
-for(const field of orderFields)el(field).addEventListener("input",clearTradePreview);
-function renderMarks(holdings){
-  const list=el("marks");
-  const previous=new Map([...list.querySelectorAll("input")].map(input=>[input.dataset.symbol,input.value]));
-  list.replaceChildren();
-  el("markPanel").hidden=!Object.keys(holdings).length;
-  el("markResult").textContent="";
-  for(const symbol of Object.keys(holdings)){
-    const label=document.createElement("label");
-    label.textContent=symbol+" 每股参考价（USD）";
-    const input=document.createElement("input");
-    input.inputMode="decimal";
-    input.dataset.symbol=symbol;
-    input.value=previous.get(symbol)||"";
-    label.append(input);
-    list.append(label);
-  }
-}
-
-let batchVersion=0;
-async function showPracticeBatch(batch_id){
-  const seq=++batchVersion;
-  el("batchDetail").hidden=false;
-  el("batchSummary").textContent="正在读取批次…";
-  el("batchSource").textContent="";
-  try{
-    const batch=await api("practice",{action:"batch",batch_id});
-    if(seq!==batchVersion)return;
-    const before=batch.cash_before===null?"":" · 期初现金 "+usd(batch.cash_before)+" USD";
-    el("batchSummary").textContent="调仓 "+batch.batch_id.slice(0,8)+" · "+batch.utc+" UTC · "+batch.orders
-      +" 笔"+before+" · 期末现金 "+usd(batch.cash_after)+" USD · 费用 "+usd(batch.fee)+" USD";
-    el("batchSource").textContent=batch.source_csv||"此历史批次没有保存原始目标仓位。";
-  }catch(e){if(seq===batchVersion)el("batchSummary").textContent="读取失败 · "+e.message}
-}
-
-async function practice(action){
-  if(practiceBusy)return;
-  practiceBusy=true;el("openAccount").disabled=el("submitTrade").disabled=el("previewTrade").disabled=el("exportTrades").disabled=el("valueAccount").disabled=true;
-  try{
-    let body={action};
-    if(action==="open")body.capital=el("capital").value.trim();
-    if(action==="trade"||action==="preview"){
-      Object.assign(body,{symbol:el("ticker").value,side:el("side").value,quantity:el("amount").value,price:el("price").value.trim()});
-      if(action==="trade"){
-        const signature=JSON.stringify(body);
-        if(!pendingTicket||pendingTicket.signature!==signature)pendingTicket={signature,token:crypto.randomUUID()};
-        body.token=pendingTicket.token;
-      }
-    }
-    if(action!=="export")clearTradePreview();
-    const revision=ticketRevision;
-    if(action==="valuation"){
-      const inputs=[...el("marks").querySelectorAll("input")];
-      body.marks=Object.fromEntries(inputs.map(input=>[input.dataset.symbol,input.value.trim()]));
-      const data=await api("practice",body);
-      if(inputs.some(input=>body.marks[input.dataset.symbol]!==input.value.trim()))return;
-      el("markResult").textContent="持仓市值 "+usd(data.market_value)+" USD · 未实现盈亏 "+usd(data.unrealized_pnl)
-        +" USD · 账户总值 "+usd(data.equity)+" USD · 累计盈亏 "+usd(data.total_pnl)+" USD";
-      return;
-    }
-    const data=await api("practice",body);
-    if(action==="export"){
-      const url=URL.createObjectURL(new Blob(["\uFEFF",data.csv],{type:"text/csv;charset=utf-8"}));
-      const link=document.createElement("a");
-      link.href=url;
-      link.download="practice-orders.csv";
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-      el("practiceMsg").textContent="已导出 "+data.count+" 笔委托";
-      return;
-    }
-    if(action==="preview"){
-      if(revision!==ticketRevision)return;
-      const preview=el("tradePreview");
-      const expected=data.status==="成交"?"预计成交":"预计拒单（"+data.status+"）";
-      preview.textContent=expected+" · 委托金额 "+usd(data.value)+" USD · 费用 "+usd(data.fee)
-        +" USD · 预计现金 "+usd(data.cash)+" USD · "+data.symbol+" "+data.shares+" 股";
-      preview.hidden=false;
-      return;
-    }
-    if(action==="trade")pendingTicket=null;
-    el("practiceOpen").hidden=data.open;el("ticket").hidden=!data.open;
-    el("practiceMsg").textContent=action==="trade"?"委托结果 · "+data.outcome:"";
-    if(!data.open)return;
-    renderMarks(data.holdings);
-    clearPlan();
-    const holdings=Object.entries(data.holdings).map(([s,q])=>s+" "+q+" 股").join("，")||"空仓";
-    el("positions").textContent="现金 "+usd(data.cash)+" USD · "+holdings;
-    if(data.audit){
-      const a=data.audit, baseline=a.origin==="inferred"?"旧账本推算期初":"期初本金";
-      el("positions").textContent+=" ｜ "+baseline+" "+usd(a.capital)+" USD · 已核对 "+a.count+" 笔 · 累计费用 "+usd(a.fees)+" USD";
-      el("practicePnl").textContent="已实现盈亏（FIFO、含费用） "+usd(a.realized_pnl)+" USD · 剩余持仓成本 "+usd(a.open_cost)+" USD";
-    }
-    const table=el("trades");table.replaceChildren();
-    batchVersion++;el("batchDetail").hidden=true;
-    const header=["时间 UTC","品种","股数","价格 USD","费用 USD","结果","调仓批次"];
-    const head=table.insertRow();
-    for(const label of header){
-      const cell=document.createElement("th");cell.textContent=label;head.append(cell);
-    }
-    for(const order of data.orders){
-      const row=table.insertRow();
-      for(const value of [order.time,order.symbol,order.qty,usd(order.price),usd(order.fee),order.status]){
-        row.insertCell().textContent=value;
-      }
-      const cell=row.insertCell();
-      if(order.batch_id){
-        const button=document.createElement("button");
-        button.textContent=order.batch_id.slice(0,8);
-        button.title="查看调仓草案";
-        button.onclick=()=>showPracticeBatch(order.batch_id);
-        cell.append(button);
-      }
-    }
-  }catch(e){el(action==="valuation"?"markResult":"practiceMsg").textContent="操作失败 · "+e.message}
-  finally{practiceBusy=false;el("openAccount").disabled=el("submitTrade").disabled=el("previewTrade").disabled=el("exportTrades").disabled=el("valueAccount").disabled=false}
-}
-el("practicePanel").ontoggle=()=>{if(el("practicePanel").open)practice("view")};
-el("openAccount").onclick=()=>practice("open");
-el("submitTrade").onclick=()=>practice("trade");
-el("previewTrade").onclick=()=>practice("preview");
-el("exportTrades").onclick=()=>practice("export");
-el("marks").oninput=()=>{el("markResult").textContent=""};
-el("valueAccount").onclick=()=>practice("valuation");
-
-let planVersion=0, pendingPlan=null;
-function clearPlan(){
-  planVersion++;pendingPlan=null;el("recordPlan").disabled=true;
-  el("planStatus").textContent="";
-  el("planRows").replaceChildren();
-}
-el("planCsv").oninput=clearPlan;
-el("planRun").onclick=async()=>{
-  clearPlan();
-  const seq=planVersion, button=el("planRun");
-  button.disabled=true;
-  el("planStatus").textContent="正在核对练习账户…";
-  try{
-    const csv=el("planCsv").value;
-    const result=await api("order-plan",{csv});
-    if(seq!==planVersion)return;
-    el("planStatus").textContent="预计现金 "+usd(result.projected_cash_cents)+" USD · 费用 "
-      +usd(result.total_fee_cents)+" USD · "+result.orders.length+" 笔草案";
-    if(result.orders.length){
-      pendingPlan={csv,count:result.count,revision:result.revision};
-      el("recordPlan").disabled=false;
-    }
-    const bySymbol=new Map(result.orders.map(order=>[order.symbol,order]));
-    const rows=[["品种","目标股数","预计股数","买卖股数","费用 USD"]];
-    for(const [symbol,target] of Object.entries(result.target_shares)){
-      const order=bySymbol.get(symbol);
-      rows.push([symbol,target,result.holdings[symbol],order?.signed_shares||0,usd(order?.fee_cents||0)]);
-    }
-    for(const [i,values] of rows.entries()){
-      const row=el("planRows").insertRow();
-      for(const value of values){
-        const cell=document.createElement(i?"td":"th");
-        cell.textContent=value;
-        row.append(cell);
-      }
-    }
-  }catch(e){if(seq===planVersion)el("planStatus").textContent="计算失败 · "+e.message}
-  finally{button.disabled=false}
-};
-
-el("recordPlan").onclick=async()=>{
-  if(!pendingPlan || practiceBusy)return;
-  const preview=pendingPlan;
-  clearPlan();
-  el("planStatus").textContent="正在记录模拟委托…";
-  el("planRun").disabled=true;
-  try{
-    const result=await api("practice",{action:"record-plan",...preview});
-    await practice("view");
-    el("planStatus").textContent="已记录 "+result.recorded+" 笔模拟委托 · 批次 "+result.batch_id.slice(0,8)+"。";
-  }catch(e){el("planStatus").textContent="记录失败 · "+e.message}
-  finally{el("planRun").disabled=false}
-};
-
 el("ibkrForm").onsubmit=async event=>{
   event.preventDefault();
   const button=el("ibkrDownload"), status=el("ibkrStatus");
@@ -666,7 +478,7 @@ el("ibkrForm").onsubmit=async event=>{
       price:el("ibkrPrice").value.trim()
     });
     downloadTicket(ticket);
-    status.textContent="文件已保存 · "+ticket.reference+"。请到 TWS 核对后发送。";
+    status.textContent="文件已保存 · "+ticket.reference+"。模拟交易请先确认 TWS 为 Paper 会话。";
     if(el("ibkrHistory").open)void loadTicketHistory();
   }catch(e){status.textContent="生成失败 · "+e.message}
   finally{button.disabled=!local}
@@ -748,7 +560,7 @@ el("ibkrHistory").ontoggle=()=>{if(el("ibkrHistory").open)loadTicketHistory()};
 
 function navigate(){
   const slug=location.hash.slice(1);
-  const page=["data","research","simulation","orders"].includes(slug)?slug:"data";
+  const page=["data","company","research","simulation","orders"].includes(slug)?slug:"data";
   for(const link of document.querySelectorAll("nav [data-page]")){
     const current=link.dataset.page===page;
     el(link.dataset.page+"Page").hidden=!current;
@@ -763,3 +575,99 @@ window.addEventListener("hashchange",navigate);
 navigate();
 
 if(["127.0.0.1","localhost"].includes(location.hostname))connect();
+
+const companyFields={day:"交易日",source:"数据来源",open:"开盘",high:"最高",low:"最低",close:"收盘",adjusted_close:"复权收盘",volume:"成交量",research_return:"单日收益",return_status:"收益质量",symbol:"代码",accepted:"披露时间",period:"报告期",form:"表格",adsh:"申报编号",tag:"财务项目",uom:"单位",value:"数值",kind:"类型",details:"事件记录",issuer_name:"发行人",industry:"行业",sector:"板块",name:"名称",start:"期初",end:"期末"};
+let companyRevision=0;
+async function companyFetch(params){
+  if(!["localhost","127.0.0.1"].includes(location.hostname))throw Error("请启动本机量化工作台后查询个人数据库。");
+  const r=await fetch("/api/company?"+new URLSearchParams(params));
+  const data=await r.json();if(!r.ok)throw Error(data.error||"查询失败");return data;
+}
+function companyElement(tag,text){const node=document.createElement(tag);node.textContent=text;return node}
+// Select whole bars so OHLC and volume retain a single provider's price basis.
+function preferredCompanyBars(data){
+  const index=Object.fromEntries(data.columns.map((name,i)=>[name,i]));
+  const days=new Map();
+  function score(row){
+    const value=key=>row[index[key]];
+    const close=value("close"),open=value("open"),low=value("low"),high=value("high"),volume=value("volume");
+    const validClose=Number.isFinite(close)&&close>0;
+    const consistent=validClose&&[low,open,high].every(Number.isFinite)&&low>0&&low<=Math.min(open,close)&&high>=Math.max(open,close);
+    const provider={Yahoo:3,Nasdaq:2,"Stooq archive":1}[value("source")]||0;
+    return Number(validClose)*1000+Number(consistent)*100+Number(Number.isFinite(volume)&&volume>0)*10+provider;
+  }
+  for(const row of data.rows){
+    const day=row[index.day],rank=score(row),previous=days.get(day);
+    if(!previous||rank>previous.rank)days.set(day,{row,rank});
+  }
+  return {columns:data.columns,rows:Array.from(days.values(),entry=>entry.row)};
+}
+function companyTable(title,data,container,selectRow){
+  const panel=document.createElement("details");panel.open=title==="行情与单日收益";
+  panel.append(companyElement("summary",title+" · "+data.rows.length+" 条"));container.append(panel);
+  if(!data.rows.length){panel.append(companyElement("p","此代码在查询范围内没有该项记录。"));return}
+  const wrap=document.createElement("div");wrap.className="scroll";
+  const table=document.createElement("table");wrap.append(table);panel.append(wrap);
+  const controls=document.createElement("div");controls.className="row";panel.append(controls);
+  const prev=companyElement("button","上一页"),next=companyElement("button","下一页"),label=companyElement("span","");
+  controls.append(prev,label,next);let page=0,rows=data.rows;
+  if(data.columns.includes("tag")){
+    const search=document.createElement("input");search.type="search";search.placeholder="筛选财务项目，例如 Revenue";search.setAttribute("aria-label","筛选财务项目");
+    search.oninput=()=>{const key=search.value.toLowerCase();rows=data.rows.filter(r=>String(r[data.columns.indexOf("tag")]).toLowerCase().includes(key));page=0;render()};panel.insertBefore(search,wrap);
+  }
+  function render(){
+    table.replaceChildren();const header=table.insertRow();
+    for(const k of data.columns)header.append(companyElement("th",companyFields[k]||k));
+    if(selectRow)header.append(companyElement("th","财报明细"));
+    for(const row of rows.slice(page*20,page*20+20)){
+      const tr=table.insertRow();row.forEach((v,i)=>tr.insertCell().textContent=v==null?"—":data.columns[i]==="research_return"?(v*100).toFixed(3)+"%":v);
+      if(selectRow){const b=companyElement("button","查看项目");b.onclick=()=>selectRow(row);tr.insertCell().append(b)}
+    }
+    label.textContent=(page+1)+" / "+Math.max(1,Math.ceil(rows.length/20));prev.disabled=page===0;next.disabled=(page+1)*20>=rows.length;
+  }
+  prev.onclick=()=>{page--;render()};next.onclick=()=>{page++;render()};render();
+}
+el("companyForm").onsubmit=async event=>{
+  event.preventDefault();const revision=++companyRevision, out=el("companyResults"),status=el("companyStatus");
+  out.replaceChildren();status.textContent="正在查询个人数据库…";
+  const params={symbol:el("companySymbol").value.trim().toUpperCase(),start:el("companyStart").value,end:el("companyEnd").value};
+  try{
+    const data=await companyFetch(params);if(revision!==companyRevision)return;
+    if(!Object.values(data.tables).some(t=>t.rows.length)){status.textContent="未找到该股票在所选范围内的记录。";return}
+    status.textContent=params.symbol+" · "+params.start+" 至 "+params.end+" · 最新行情 "+(data.latest_price||"暂无")+" · 收益核查至 "+(data.latest_checked||"暂无")+" · 最新披露 "+(data.latest_filing||"暂无")+" · 参照日历截至 "+data.calendar_end;
+    const pct=v=>v==null?"待核查":(100*v).toFixed(2)+"%";
+    out.append(companyElement("h3","区间收益 "+pct(data.growth)+"　年化波动率 "+pct(data.vol)));
+    out.append(companyElement("p","每日显示一条首选行情，优先价格有效、价格范围一致且有成交量的记录；条件相同时优先 Yahoo。已核查收益 "+data.usable+" / "+data.days+" 个参照交易日。收益从首日前收盘起算；波动率按 252 个交易日折算。"));
+    let selected=0;
+    for(const [title,t] of Object.entries(data.tables)){
+      if(title!=="已披露财报"){companyTable(title,["行情与单日收益","ETF 行情"].includes(title)?preferredCompanyBars(t):t,out);continue}
+      const detail=document.createElement("div");
+      companyTable(title,t,out,async row=>{
+        const req=++selected;detail.textContent="正在读取财报…";
+        try{const facts=await companyFetch({...params,filing:row[t.columns.indexOf("adsh")]});
+          if(req!==selected||revision!==companyRevision)return;
+          detail.replaceChildren(companyElement("h3",row[0]+" · "+row[1]+" 财报项目"));
+          for(const [k,v] of Object.entries(facts)){companyTable(k,v,detail);if(v.rows.length)detail.lastChild.open=true}
+          detail.scrollIntoView({block:"start"});
+        }catch(e){if(req===selected)detail.textContent=e.message}
+      });out.append(detail);
+    }
+  }catch(e){if(revision===companyRevision)status.textContent=e.message}
+};
+
+async function showMarketSync(){
+  if(!["localhost","127.0.0.1"].includes(location.hostname))return;
+  try{
+    const response=await fetch("/api/market-status");
+    if(!response.ok)return;
+    const s=await response.json();if(!s.session)return;
+    const states={running:"更新中",partial:"部分完成",complete:"已完成",failed:"待重试",pilot:"试跑完成"};
+    const node=el("marketSync");
+    node.textContent="本机同步 · "+s.session+" · "+(states[s.state]||s.state)+" · 成功 "+(s.success??0)+" / 失败 "+(s.failed??0)+" · 待双源核查 "+(s.awaiting_review??"统计中")+" · 财报索引 "+(s.financial_index||s.last_published?.financial_index||"检查中");
+    const published=s.finished||s.last_published?.finished;
+    if(published)node.textContent+=" · 最近发布 "+new Date(published).toLocaleString("zh-HK",{timeZone:"Asia/Hong_Kong"});
+    node.hidden=false;
+  }catch{}
+}
+showMarketSync();
+if(["localhost","127.0.0.1"].includes(location.hostname))window.setInterval(()=>{if(!document.hidden)showMarketSync()},60000);

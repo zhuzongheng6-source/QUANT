@@ -19,7 +19,7 @@
 
 - `GET /api/state` 返回平台标识、数据集、工作区标签、账本和项目列表。`GET /api/health` 返回工作区标识散列。
 - `POST /api/import` 接收 `csv`，返回数据集 ID。研究路由以 `name` 识别项目，创建用 `dataset`，保存用 `revision` 与 `code`，重跑及读取归档用 `id`，表格下载另传 `table`。
-- `POST /api/replay` 接收 `dataset,capital,method` 并返回 `id`，`/api/ledger` 用该 ID 读取对账结果。练习账户通过 `/api/practice` 的 `action` 选择操作。IBKR 记录用 `reference`、`status` 和 `filled` 跟踪。
+- `POST /api/replay` 接收 `dataset,capital,method` 并返回 `id`，`/api/ledger` 用该 ID 读取对账结果。网页「历史演练」沿用 #simulation。研究笔记可独立调用 `order_plan.plan_orders`。旧调用方继续使用 `/api/order-plan`，或通过 `/api/practice` 的 `action` 选择练习账户操作，沿用原 SQLite 账本。模拟交易时，先在 TWS 确认当前为 Paper 会话，再用 BasketTrader 导入 CSV，核对账户、合约、方向、数量和限价后自行发送。IBKR 记录用 `reference`、`status` 和 `filled` 跟踪。
 - 失败响应采用 `{"error":"…"}`。请求或业务校验失败通常为 400，主机或来源不符为 403，未知路径为 404，并发写请求冲突为 409。改动 JSON 字段、CSV 表头、日期、单位、归档结构或错误语义时，同时核查前端、CLI、笔记及旧数据调用方。
 
 ## 策略评价
@@ -38,15 +38,15 @@
 从项目根目录运行。CI 使用 Linux、Python 3.13 和 Node 22。本机使用 Node 22 可对齐 CI，且质量检查要求 Node 可用。
 
 ```bash
-/path/to/quant-env/bin/python -m pip install -r requirements-dev.txt
-/path/to/quant-env/bin/python tools/check.py
+/Users/freedom/miniforge3/envs/myroot/bin/python -m pip install -r requirements-dev.txt
+/Users/freedom/miniforge3/envs/myroot/bin/python tools/check.py
 ```
 
 检查依赖、Python 静态问题及已纳入格式检查的文件、JavaScript 语法、默认 `unittest` 测试和 Benchmark。默认检查使用空临时工作区，包含 Python 与 JavaScript 的 CSV 行为一致性。运行依赖集中在 `requirements-web.txt`，开发依赖引用它。依赖变更独立评审，CI 输出实际安装版本。格式检查清单见 `tools/check.py`，新增共享 Python 文件时将其纳入检查。既有文件修改遵循相邻代码风格。
 
 ```bash
-QUANT_WORKSPACE_DIR="$PWD" /path/to/quant-env/bin/python historical_checks.py
-/path/to/quant-env/bin/python -m tools.benchmark
+QUANT_WORKSPACE_DIR="$PWD" /Users/freedom/miniforge3/envs/myroot/bin/python historical_checks.py
+/Users/freedom/miniforge3/envs/myroot/bin/python -m tools.benchmark
 ```
 
 历史复核命令中的路径应指向获准的冻结工作区。它校验既有 ETF 样本长度、对账、笔数、时序及分红黄金值，缺件时打印所需文件。Benchmark 按固定种子构造两档行情规模，预热一次，记录五次回测的中位耗时，校验成交时序、有效净值、费用和结果一致性。性能改动在同一代码运行环境和同样输入下比较前后结果。CI 累积基线后再讨论耗时门槛。
@@ -62,3 +62,7 @@ QUANT_WORKSPACE_DIR="$PWD" /path/to/quant-env/bin/python historical_checks.py
 | 2026-11-27 · 现状记录 | 每个成员独立使用账户和研究资料 | 使用代码目录和个人工作区边界，可独立升级代码和保留历史记录 | 数据、账本、笔记仍按本地路径访问，替代记录尚无 |
 | 2026-11-27 · 现状记录 | 总回报研究与整股现金核对采用不同输入口径 | 研究按复权价格估值，整股演练按未复权价格记账，分红应得额独立归因 | 报告注明口径，保留独立对账与既有结果，替代记录尚无 |
 | 2026-11-27 · 已实施 | 冻结行情和账本位于 Git 忽略目录 | 默认用确定性合成数据测试，历史复核显式读取样本，以便在干净检出复现行为并保留黄金断言 | PR 质量门槛可离线运行，替代默认测试直接读取个人工作区的方式 |
+
+### ADR · 个人行情库的本机更新
+
+每日同步由用户级 LaunchAgent 调用固定 myroot 解释器。纽约交易所日历给出目标交易日；调度、逐来源下载、质量审计与网页读取可以独立运行。已完成的下载按日期和来源缓存，写入前校验证券身份和日期；单个代码失败时保留旧行情，并进入本轮失败清单。发布对 APFS 上的 DuckDB 进行写时复制，校验来源库版本后原子替换，原始字节保留 SHA-256。网页每次请求重新打开只读连接。SEC 索引、结构化财报和 ETF 官方分配分别保留来源及各自的可用日期。恢复一次失败的系统运行使用 `tools/market_agent.py run`，不得把行情最新日作为所有来源的共同成功水位。

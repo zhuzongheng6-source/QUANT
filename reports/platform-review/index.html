@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>QUANT 个人量化工作台 · 平台说明与讨论综述</title>
+<style>
+  @page { size: A4; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0; padding: 0;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Songti SC", "Noto Sans CJK SC", sans-serif;
+    font-size: 10.2pt; line-height: 1.72; color: #1f2933;
+    text-align: justify; letter-spacing: .01em;
+  }
+  .sheet { padding: 0 17mm; }
+  h1, h2, h3, h4 { color: #14213d; font-weight: 600; letter-spacing: .01em; }
+  h1 { font-size: 19pt; margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 2.2pt solid #14213d; }
+  h1 { break-after: avoid; }
+  h2, h3 { break-after: avoid; }
+  tr, .card, .callout { break-inside: avoid; }
+  table { break-inside: auto; }
+  thead { display: table-header-group; }
+  h1 .num { color: #0e7c86; margin-right: 3mm; font-variant-numeric: tabular-nums; }
+  h2 { font-size: 12.6pt; margin: 7mm 0 2.4mm; color: #0b5d66; }
+  h2::before { content: "▍"; color: #0e7c86; margin-right: 1.6mm; font-size: 10pt; }
+  h3 { font-size: 10.8pt; margin: 5mm 0 1.6mm; color: #14213d; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.2mm; }
+  li { margin-bottom: 1.1mm; }
+  strong { color: #0b2b3c; font-weight: 600; }
+  .em { color: #b45309; font-weight: 600; }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.8pt; background: #eef2f6; padding: 0 1mm; border-radius: 2px; }
+  .lead { font-size: 11pt; color: #334155; }
+  section.part { page-break-before: always; }
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 4mm; font-size: 8.9pt; line-height: 1.5; }
+  th { background: #14213d; color: #fff; font-weight: 500; text-align: left; padding: 1.6mm 2mm; }
+  td { padding: 1.4mm 2mm; border-bottom: .4pt solid #d8dee6; vertical-align: top; text-align: left; }
+  tr:nth-child(even) td { background: #f6f8fa; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cap { font-size: 8.2pt; color: #64748b; margin: -2mm 0 4mm; }
+  .callout { border-left: 2.6pt solid #0e7c86; background: #f0f7f7; padding: 2mm 3mm; margin: 1.8mm 0 2.6mm; font-size: 9.3pt; line-height: 1.62; }
+  .callout.warn { border-color: #b45309; background: #fdf6ec; }
+  .callout .t { font-weight: 600; color: #0b5d66; display: block; margin-bottom: .8mm; }
+  .callout.warn .t { color: #92400e; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 6mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.4mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .card { border: .5pt solid #d5dde6; border-radius: 2.4mm; padding: 3mm 3.4mm; background: #fff; }
+  .card .k { font-size: 8.2pt; color: #64748b; letter-spacing: .04em; }
+  .card .v { font-size: 15pt; font-weight: 600; color: #14213d; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .card .s { font-size: 8pt; color: #7b8794; }
+  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0 5mm; }
+  .kpi div { border-top: 2pt solid #0e7c86; padding-top: 1.6mm; }
+  .kpi .v { font-size: 14pt; font-weight: 600; color: #14213d; font-variant-numeric: tabular-nums; }
+  .kpi .k { font-size: 8pt; color: #64748b; }
+  /* 封面 */
+  .cover { height: 297mm; box-sizing: border-box; padding: 26mm 20mm 18mm; background: #14213d; color: #e8eef4; position: relative; page-break-after: always; }
+  .cover .tag { font-size: 8.6pt; letter-spacing: .28em; color: #7fb6bd; }
+  .cover h1.big { border: 0; color: #fff; font-size: 34pt; line-height: 1.24; margin: 9mm 0 5mm; padding: 0; font-weight: 700; letter-spacing: .02em; }
+  .cover h1.big span { display: block; font-size: 19pt; font-weight: 400; color: #a9c4cd; margin-top: 4mm; letter-spacing: .04em; }
+  .cover .rule { width: 34mm; height: 2.6pt; background: #0e7c86; margin: 0 0 7mm; }
+  .cover .desc { font-size: 10.6pt; color: #c3d2db; max-width: 118mm; line-height: 1.85; }
+  .cover .meta { position: absolute; left: 20mm; right: 20mm; bottom: 20mm; font-size: 8.6pt; color: #9fb3bf; display: grid; grid-template-columns: 1fr auto; gap: 4mm; border-top: .5pt solid #3a4a63; padding-top: 3mm; }
+  .cover .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin-top: 14mm; max-width: 150mm; }
+  .cover .kpis div { border-left: 2pt solid #0e7c86; padding-left: 3mm; }
+  .cover .kpis .v { font-size: 16pt; font-weight: 700; color: #fff; }
+  .cover .kpis .k { font-size: 7.8pt; color: #9fb3bf; }
+
+  .coverparts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin-top: 26mm; border-top: .5pt solid #3a4a63; padding-top: 5mm; }
+  .coverparts .pk { font-size: 7.4pt; letter-spacing: .16em; color: #7fb6bd; margin-bottom: 1.6mm; }
+  .coverparts .pt { font-size: 12pt; color: #fff; font-weight: 600; margin-bottom: 1.4mm; }
+  .coverparts .pd { font-size: 8.2pt; color: #9fb3bf; line-height: 1.7; }
+  /* 目录 */
+  .toc ol { list-style: none; padding: 0; margin: 0; }
+  .toc li { display: flex; align-items: baseline; gap: 2mm; padding: 1.5mm 0; border-bottom: .4pt dotted #c5ced8; font-size: 10pt; }
+  .toc .n { color: #0e7c86; font-variant-numeric: tabular-nums; min-width: 9mm; font-weight: 600; }
+  .toc .d { color: #8b98a5; font-size: 8.4pt; margin-left: auto; white-space: nowrap; }
+  .toc .pg { margin-left: 4mm; color: #0e7c86; font-size: 9pt; font-variant-numeric: tabular-nums; min-width: 7mm; text-align: right; }
+  .toc .sec { margin-top: 5mm; font-size: 8.4pt; letter-spacing: .18em; color: #64748b; border: 0; padding-bottom: 0; }
+  /* 架构图 */
+  .arch { margin: 4mm 0 5mm; }
+  .layer { display: grid; grid-template-columns: 26mm 1fr; gap: 3mm; align-items: stretch; margin-bottom: 2.2mm; }
+  .layer .lab { background: #14213d; color: #fff; border-radius: 1.6mm; font-size: 8.6pt; display: flex; flex-direction: column; justify-content: center; padding: 2mm; text-align: center; }
+  .layer .lab b { font-size: 9.6pt; display: block; }
+  .layer .lab span { font-size: 7.2pt; color: #9fb3bf; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.6mm; align-content: center; border: .5pt dashed #b9c5d2; border-radius: 1.6mm; padding: 2mm; }
+  .chip { font-size: 8.4pt; background: #eef4f6; border: .4pt solid #c8d6dc; border-radius: 1mm; padding: .9mm 2mm; color: #143d4a; }
+  .chip.hi { background: #0e7c86; color: #fff; border-color: #0e7c86; }
+  .chip.gray { background: #f6f8fa; color: #64748b; border-color: #d8dee6; }
+  /* 时间轴 */
+  .tl { position: relative; margin: 3mm 0 5mm; padding-left: 6mm; }
+  .tl::before { content: ""; position: absolute; left: 1.6mm; top: 2mm; bottom: 2mm; width: .8pt; background: #c9d5de; }
+  .tl .ev { position: relative; margin-bottom: 3.2mm; }
+  .tl .ev::before { content: ""; position: absolute; left: -5.1mm; top: 1.7mm; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: #0e7c86; box-shadow: 0 0 0 1mm #fff; }
+  .tl .when { font-size: 8.2pt; color: #0b5d66; font-weight: 600; letter-spacing: .02em; }
+  .tl .what { font-size: 9.6pt; }
+  .tl .res { font-size: 8.4pt; color: #64748b; }
+  blockquote { margin: 2.4mm 0 3mm; padding: 2mm 3.2mm; background: #f8fafc; border-left: 2pt solid #c9d5de; font-size: 9.4pt; color: #334155; }
+  .footnote { font-size: 8.2pt; color: #6b7280; border-top: .4pt solid #d8dee6; padding-top: 2mm; margin-top: 4mm; }
+  .two-col { column-count: 2; column-gap: 7mm; }
+  .two-col li { break-inside: avoid; }
+  .keep { page-break-inside: avoid; }
+  html.to-cover .sheet { display: none !important; }
+  html.to-cover .cover { height: 296mm; }
+  html.to-body .cover { display: none !important; }
+  .session-tbl td:first-child { font-family: "SF Mono", Menlo, monospace; font-size: 7.8pt; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- ============ 封面 ============ -->
+<div class="cover">
+  <div class="tag">PERSONAL QUANT WORKBENCH · 2026</div>
+  <h1 class="big">QUANT 个人量化工作台<span>平台说明与全部聊天记录综述</span></h1>
+  <div class="rule"></div>
+  <p class="desc">一个围绕 SPY 与 BIL 的个人研究工作台：把行情冻结成可校验的快照，用可复算的账本模拟下单与对账，再把每一次研究、每一段对话沉淀成可以回看的证据链。</p>
+  <div class="kpis">
+    <div><div class="v">18</div><div class="k">核心 Python 模块 / 1,863 行</div></div>
+    <div><div class="v">40</div><div class="k">单元测试全部通过</div></div>
+    <div><div class="v">2,237</div><div class="k">冻结交易日（2018–2026）</div></div>
+    <div><div class="v">16</div><div class="k">历史会话 / 5 个阶段</div></div>
+    <div><div class="v">3</div><div class="k">标的：SPY、BIL、^GSPC</div></div>
+    <div><div class="v">0</div><div class="k">自动下单接口</div></div>
+  </div>
+  <div class="coverparts">
+    <div><div class="pk">PART I · 01–06</div><div class="pt">平台说明</div><div class="pd">定位、设计原则、架构、六条链路、已有结果、护栏与局限</div></div>
+    <div><div class="pk">PART II · 07–12</div><div class="pt">讨论编年史</div><div class="pd">十六段对话、五个阶段，包括失败、推倒重来与三次方向修正</div></div>
+    <div><div class="pk">PART III · 13–14</div><div class="pt">共识与路线图</div><div class="pd">十条判断、P0/P1/P2 任务，以及一条"不建议做"的事</div></div>
+  </div>
+  <div class="meta">
+    <div>依据本机 16 段 DSH 历史对话（2026-11-15 至 2026-11-26）与工作区当前代码、报告复算结果编写</div>
+    <div>2026-11-26 · 香港</div>
+  </div>
+</div>
+
+<!-- ============ 摘要 + 目录 ============ -->
+<section class="sheet">
+  <h1 style="margin-top:0"><span class="num">00</span>摘要</h1>
+  <p class="lead">这份文档回答两个问题：<strong>这个平台是什么、能做什么</strong>；以及<strong>过去十二天里围绕它发生的十六段讨论，究竟得出了什么结论</strong>。</p>
+
+  <p>平台本身不大，也不追求"大"。它是一条刻意收窄的链路：<strong>冻结行情 → 复算研究 → 整股模拟 → 逐日对账 → 归档与发布</strong>。标的只有 SPY（标普 500 ETF）和 BIL（1–3 月短债 ETF），最多加一个 ^GSPC 指数做日历对齐；数据是 Yahoo 复权日线加 FRED 交易日核对；执行是"次日收盘价、整股、单边 5bp"的离线近似；没有实时行情，也不连券商 API——真要下单时，平台只生成一个可在 TWS 里导入、由人核对后发出的委托文件。它换来的东西是：任何一张报告数字都能从<strong>同名的快照目录 + 同一段代码</strong>重新算出来，任何一笔模拟成交都能从<strong>委托表 + 行情 + 费用规则</strong>重建出现金和持股。</p>
+
+  <p>讨论的走向，比平台本身更值得记录。最初八天，方向是"造一套完整的研究系统"——七阶段流程、多智能体分工、时点宇宙、DSR 多重检验、独立审计。这套东西确实跑起来了，也诚实地否定了一个经典因子：12-1 动量在补齐时点宇宙、成本和执行时点后跑输 SPY 55 个百分点，DSR 只有 0.77。随后方向收敛：把"能低成本否定自己"的流程保留，把过重的工程放下，回到一个能每天打开、能看懂、能自己复算的小工作台。到 11 月 25 日之后，讨论重心从"怎么建"转到"建来做什么"——美股与 A 股的制度差异、个人相对机构的真实优势、数据源的可靠性边界。三个问题依次被回答，平台的定位也随之确定：<strong>它不是赚钱机器，是一台防止自己骗自己的仪器</strong>。</p>
+
+  <div class="callout">
+    <span class="t">三句话结论</span>
+    ① 平台已经把"数据可信、口径一致、结果可复算"这三件事工程化，这是它最有价值的部分；<br>
+    ② 现有策略没有稳定超额：趋势策略在 2019–2025 降低回撤但跑输买入持有，2026 样本外三类口径全部落后；<br>
+    ③ 下一步的瓶颈不在模型，而在执行层（实时数据、IBKR 下单、滑点与税）和策略层（小容量、低频、机构看不上的方向）。
+  </div>
+
+  <h2>怎么读这份文档</h2>
+  <div class="grid3">
+    <div class="card"><div class="k">只想用起来</div><div style="font-size:9pt;margin-top:1mm">读 03–04，然后跑一次 <span class="mono">quant.py research</span> 与 <span class="mono">web_platform.py --open</span>。半天可以上手。</div></div>
+    <div class="card"><div class="k">只想知道结论</div><div style="font-size:9pt;margin-top:1mm">读 05 与 13：全部收益数字、回撤、样本外结果，以及十条反复出现的判断。</div></div>
+    <div class="card"><div class="k">想看历史</div><div style="font-size:9pt;margin-top:1mm">读 07–12：按时间还原十六段讨论，包括那次推倒重来和失败的因子实验。</div></div>
+  </div>
+  <p style="margin-top:3mm">本文档的写作原则与平台一致：<strong>数字必须能复算</strong>。文中所有收益、回撤、恢复天数都是本次从 <span class="mono">reports/*.csv</span> 与快照 <span class="mono">summary.json</span> 重新计算的，没有直接抄录历史对话里的数字；凡是无法复算的，明确标注为"会话记录中的说法"或直接不写。历史部分的对话结论保留原意，但不保留当时的乐观措辞。</p>
+
+  <div style="page-break-before:always"></div>
+  <h1 style="margin-top:0"><span class="num">目录</span></h1>
+  <div class="toc">
+    <ol>
+      <li class="sec">第一部分 · 这个平台</li>
+      <li><span class="n">01</span>定位与边界<span class="d">它解决什么问题，不解决什么问题</span><span class="pg"></span></li>
+      <li><span class="n">02</span>设计哲学<span class="d">五条把"防自欺"写进代码的原则</span><span class="pg"></span></li>
+      <li><span class="n">03</span>架构与模块<span class="d">分层图与 18 个模块的职责</span><span class="pg"></span></li>
+      <li><span class="n">04</span>六条主链路<span class="d">数据、研究、模拟、练习账户、券商交接、发布</span><span class="pg"></span></li>
+      <li><span class="n">05</span>已有结果<span class="d">回测、成本、仓位、样本外</span><span class="pg"></span></li>
+      <li><span class="n">06</span>护栏与局限<span class="d">它保证什么，又不保证什么</span><span class="pg"></span></li>
+      <li class="sec">第二部分 · 讨论编年史</li>
+      <li><span class="n">07</span>五个阶段与十六段会话<span class="d">时间轴与索引</span><span class="pg"></span></li>
+      <li><span class="n">08</span>阶段一：先立规矩<span class="d">七阶段流程、三条硬纪律、DSR 噪声表</span><span class="pg"></span></li>
+      <li><span class="n">09</span>阶段二：数据与引擎<span class="d">Polygon 尽调、公司行为、三闸门、13 项审计</span><span class="pg"></span></li>
+      <li><span class="n">10</span>阶段三：因子与否定<span class="d">12-1 动量为什么失败</span><span class="pg"></span></li>
+      <li><span class="n">11</span>阶段四：策略与资金约束<span class="d">60/10/30、持仓率、低波核心</span><span class="pg"></span></li>
+      <li><span class="n">12</span>阶段五：平台化与市场选择<span class="d">平台自述、数据源矩阵、美股 vs A 股</span><span class="pg"></span></li>
+      <li class="sec">第三部分 · 共识与下一步</li>
+      <li><span class="n">13</span>十条共识<span class="d">十六段对话反复出现的判断</span><span class="pg"></span></li>
+      <li><span class="n">14</span>路线图<span class="d">P0 / P1 / P2</span><span class="pg"></span></li>
+      <li><span class="n">A–C</span>附录<span class="d">术语、复现命令、口径与免责</span><span class="pg"></span></li>
+    </ol>
+    <p style="font-size:8.2pt;color:#8b98a5;margin-top:5mm">页码为正文页码，封面不编号；PART 分隔页保留整页留白，因此章节常从页面中部开始。</p>
+  </div>
+</section>
+
+<!-- ============ 第一部分 ============ -->
+<section class="part sheet">
+  <div style="font-size:8.4pt;letter-spacing:.3em;color:#0e7c86;margin-bottom:2mm">PART I</div>
+  <h1><span class="num">01</span>定位与边界</h1>
+
+  <p class="lead">一句话：<strong>它是一个人的、只做两只 ETF 的、离线优先的量化研究工作台</strong>——重点在"研究"和"工作台"，不在"交易"。</p>
+
+  <p>把它拆开看，三件事同时成立：作为<strong>研究工具</strong>，它把一条趋势规则、四种对照组合、三种成本与两个起点全部算成 CSV，随时可以重跑；作为<strong>模拟系统</strong>，它按整股下单、按单边 5bp 计费、按除息日持股派息，并用一份独立的对账程序从委托表重建整个账户；作为<strong>归档器</strong>，它把每次网页里跑的 notebook、每份数据集指纹、每次刷新生成的行情快照都留在磁盘上，用 Git 之外的另一种方式保证"同样的输入得到同样的输出"。</p>
+
+  <h2>1.1 它明确不做的四件事</h2>
+  <table>
+    <thead><tr><th style="width:26%">不做</th><th>原因</th><th style="width:34%">替代方案</th></tr></thead>
+    <tr><td>实时行情与盘中信号</td><td>免费数据源没有稳定的实时推送；盘中数据一旦引入，回测与实盘的执行假设就不再同一套</td><td>日线收盘确认，次日收盘成交；所有决策只用当日及以前的数据</td></tr>
+    <tr><td>自动下单 / 券商 API</td><td>下单即资金风险，且 IBKR 接口需要本地 TWS 会话，无法在无监督环境复现</td><td>生成合约查询与订单计划（<span class="mono">contracts.py</span>、<span class="mono">ibkr_contracts.py</span>、<span class="mono">order_plan.py</span>），由人确认后手动执行</td></tr>
+    <tr><td>全市场选股与因子库</td><td>需要时点宇宙、退市数据、基本面 PIT，成本和工程量都远超个人维护能力</td><td>只做 SPY/BIL 的资产配置与趋势；个股方向作为独立研究，不混入本工作台</td></tr>
+    <tr><td>收益率承诺与信号销售</td><td>没有任何样本外证据支持稳定超额；把研究包装成建议会制造错误的确定性</td><td>所有结论标注窗口、成本、口径；负面结果照实记录</td></tr>
+  </table>
+
+  <p>这条边界是主动画的，不是能力不足的借口。它带来一个直接后果：<strong>平台里每一个数字都有唯一的产生路径</strong>。你不需要相信报告，你可以重跑它。</p>
+
+  <h2>1.2 谁在用、怎么用</h2>
+  <p>使用者是<strong>一个人</strong>：有物理学训练、习惯用误差棒思考、在香港、有 IBKR 账户、资金量不足以做容量策略、没有团队也没有排名压力。这个画像决定了三件事：平台必须<strong>低维护</strong>（不能每天都坏）、<strong>可自证</strong>（不能靠记忆判断数字对不对）、<strong>能长期挂着</strong>（一年后再打开仍然跑得起来）。</p>
+  <p>典型的一次使用是：周末刷新一次行情，生成带哈希的快照；跑一遍研究与风险表，看看趋势策略的仓位和回撤是否还在预期内；在网页里打开数据集，做一两个假设检验；需要时用练习账户手工记一笔模拟委托，核对 FIFO 成本；把这一周的想法写进项目笔记并归档。</p>
+
+  <div class="callout">
+    <span class="t">为什么是 SPY + BIL，而不是个股</span>
+    SPY 提供股权风险溢价，BIL 提供近乎无风险的短端收益，两者构成一个最小但完整的"风险资产 / 现金替代"二元世界。在这两只 ETF 上，<strong>配置比例、趋势过滤、再平衡频率、成本假设</strong>这四个变量就能覆盖个人投资者 90% 的真实决策；而它们的数据质量、流动性、分红记录都是全市场最好的，适合把"测量"这件事做扎实。
+  </div>
+
+  <h2>1.3 一个容易误解的地方</h2>
+  <p>平台里的"回测"不是用来找圣杯的。它被设计成<strong>否证工具</strong>：先写下规则，再用冻结数据检验，如果它跑不赢一个更笨的基准，就记录下来并放弃。2026 年的样本外结果正是这种用法的示例——趋势策略 -3.55%，固定 70.8% 仓位 +5.33%，买入持有 +5.98%。三个数字摆在一起，结论不是"再调参"，而是"这套趋势规则在当前 regime 下没有提供保护"。</p>
+
+  <p>这也解释了为什么平台花了大量力气在<strong>对账</strong>和<strong>哈希</strong>上，而不是在策略上：策略可以换，测量口径一旦错了，换什么策略都是在错误的地基上盖楼。</p>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">02</span>设计哲学</h1>
+  <p class="lead">五条原则，每一条都对应代码里一个具体机制。它们不是口号，是可以被检查的约束。</p>
+
+  <h2>2.1 冻结：数据一旦进入，就不再有"最新版"</h2>
+  <p>所有研究都读 <span class="mono">data/</span> 下的本地文件，脚本运行时不访问网络。需要新数据时，<span class="mono">refresh.py</span> 单独执行一次，把 Yahoo 返回的原始 JSON 连同请求 URL、会话数、复算结果一起写进 <span class="mono">data/snapshots/&lt;日期&gt;-&lt;12位哈希&gt;/</span>，再计算整包的 SHA-256。</p>
+  <p>快照目录名末 12 位就是 <span class="mono">summary.json</span> 的哈希前缀；<span class="mono">paper.py</span> 打开快照前会先校验这个前缀，再逐个校验 <span class="mono">spy.json</span>、<span class="mono">bil.json</span>、<span class="mono">index.json</span> 的哈希。任何文件被改动一个字节，程序直接报错，而不是悄悄用一个被改过的价格算出漂亮的收益。</p>
+
+  <h2>2.2 可复算：账本不是记录，是结论</h2>
+  <p>模拟交易只保存<strong>委托</strong>，不保存持仓快照。持仓和现金由 <span class="mono">quant.py</span> 的对账函数从委托表、行情和费用规则<strong>重建</strong>：逐日取当日收盘价，按"先卖后买、字母序"重放，检查每笔委托的成交状态、成交价、费用、成交后现金与股数是否与账本一致，任何一项不符就抛异常。</p>
+  <p>这意味着账本无法"编辑"出一个好看的结果——改一行现金，对账就会指出是哪一天对不上。分红同理：<span class="mono">dividends.py</span> 按除息日<strong>前一日收盘持股</strong>计算应得股息，单独成表，不复利、不并入 NAV，避免"股息再投资"这个隐含假设污染收益率。</p>
+
+  <h2>2.3 整股：让模拟贴近真实约束</h2>
+  <p>回测允许小数股（便于表达权重），但模拟账户一律<strong>整数股</strong>：下单前按当日收盘价折算，买不起就整笔拒单并记录 <span class="mono">insufficient_cash</span>，而不是偷偷缩放数量。10,000 美元的账户买 SPY 只能买十几股，这个"粗糙"恰恰是真实约束——它会让策略在小资金下的表现与理论权重产生可见偏差，而这种偏差应该被看见。</p>
+
+  <h2>2.4 诚实：把不利结果写进同一张表</h2>
+  <p>报告里，趋势策略与买入持有、固定仓位、后验匹配组合<strong>并排出现</strong>，成本同时给 5bp 与 20bp，起点同时给 2019 与 2023。没有"最优参数"，没有"剔除极端年份"。所有表格都带日期区间，所有比率都注明是否含股息。</p>
+  <p>这条原则最直接的证据是：平台自己的 2026 样本外结果是负的，而它仍然被放在报告的显眼位置。</p>
+
+  <h2>2.5 可归档：每次运行都留下可回看的现场</h2>
+  <p>网页工作台里每个项目绑定一份<strong>数据指纹</strong>；每次"运行代码"都会在 <span class="mono">projects/&lt;名字&gt;/runs/&lt;UTC 时间戳&gt;/</span> 下保存 notebook、输出、状态与解释器版本。运行历史按 UTC 排序，可以下载带结果的 <span class="mono">.ipynb</span>。这样"上周那个结论是怎么算出来的"不需要靠记忆，直接翻归档。</p>
+
+  <div class="callout">
+    <span class="t">一条隐含的纪律</span>
+    平台里没有"临时改一下看看"的入口。任何想验证的想法，都要么写成项目里的一个 notebook 单元并归档，要么写成一个带断言的测试。前者留下记录，后者留下回归保护。这条纪律的代价是慢，收益是半年后还敢相信自己的数字。
+  </div>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">03</span>架构与模块</h1>
+  <p class="lead">五层，从"人怎么进来"到"数据从哪来"。层与层之间只通过文件和函数调用连接，没有隐藏的全局状态。</p>
+
+  <div class="arch">
+    <div class="layer">
+      <div class="lab"><b>入口层</b><span>人在这里</span></div>
+      <div class="chips">
+        <span class="chip hi">网页工作台 8765–8784</span>
+        <span class="chip">命令行 quant.py</span>
+        <span class="chip">JupyterLab</span>
+        <span class="chip">离线检查页（双击 index.html）</span>
+      </div>
+    </div>
+    <div class="layer">
+      <div class="lab"><b>研究层</b><span>算结论</span></div>
+      <div class="chips">
+        <span class="chip">research.py 趋势/成本/起点</span>
+        <span class="chip">portfolio.py 四组对照</span>
+        <span class="chip">risk.py 仓位-回撤</span>
+        <span class="chip">backtest.py 通用引擎</span>
+      </div>
+    </div>
+    <div class="layer">
+      <div class="lab"><b>工作台层</b><span>管现场</span></div>
+      <div class="chips">
+        <span class="chip">workbench.py 项目/运行归档</span>
+        <span class="chip">daily_data.py 校验/内容寻址</span>
+        <span class="chip">web_platform.py 服务与打包</span>
+      </div>
+    </div>
+    <div class="layer">
+      <div class="lab"><b>模拟层</b><span>记交易</span></div>
+      <div class="chips">
+        <span class="chip">paper.py 整股模拟+对账</span>
+        <span class="chip">order_plan.py 目标权重→委托</span>
+        <span class="chip">practice.py 练习账户 FIFO</span>
+        <span class="chip">dividends.py 除息计息</span>
+        <span class="chip">ledger_data.py 目录/重放</span>
+      </div>
+    </div>
+    <div class="layer">
+      <div class="lab"><b>数据层</b><span>只读底座</span></div>
+      <div class="chips">
+        <span class="chip">data/spy.json · bil.json · sp500.csv</span>
+        <span class="chip">data/snapshots/&lt;date&gt;-&lt;sha12&gt;/</span>
+        <span class="chip">data/events-*.json</span>
+        <span class="chip gray">data/practice.sqlite3</span>
+      </div>
+    </div>
+    <div class="layer">
+      <div class="lab"><b>边缘层</b><span>进出边界</span></div>
+      <div class="chips">
+        <span class="chip">refresh.py Yahoo 取数→冻结</span>
+        <span class="chip">contracts.py 合约离线检查</span>
+        <span class="chip">ibkr_contracts.py 需本地 TWS</span>
+        <span class="chip">ibkr_ticket.py BasketTrader 委托</span>
+        <span class="chip">public_release.py Pages 包</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>3.1 十八个模块的职责</h2>
+  <table>
+    <thead><tr><th style="width:24%">模块</th><th>职责</th><th style="width:30%">关键约束</th></tr></thead>
+    <tr><td class="mono">quant.py</td><td>命令行总入口：research / risk / paper / refresh</td><td>只调度，不含业务逻辑；paper 后自动对账</td></tr>
+    <tr><td class="mono">research.py</td><td>趋势规则、买入持有、成本压力（5/20bp）、两个起点</td><td>只读冻结数据；不写回 <span class="mono">data/</span></td></tr>
+    <tr><td class="mono">portfolio.py</td><td>固定 70.8%、SPY、趋势、后验匹配四组对照</td><td>月度再平衡；含 BIL 现金替代</td></tr>
+    <tr><td class="mono">risk.py</td><td>股票仓位 0–100% 的收益、回撤、恢复天数</td><td>同一段行情、同一成本口径</td></tr>
+    <tr><td class="mono">backtest.py</td><td>通用回测引擎：目标权重→净值曲线</td><td>次日收盘成交、只做多、单边计费</td></tr>
+    <tr><td class="mono">paper.py</td><td>整股模拟交易，输出委托、账户、分红三张表</td><td>快照哈希校验；拒单不扣现金</td></tr>
+    <tr><td class="mono">order_plan.py</td><td>把目标权重折算成整数股委托</td><td>先卖后买、按字母序、到分为止</td></tr>
+    <tr><td class="mono">dividends.py</td><td>按除息日前收盘持股计息</td><td>不复利、不并入 NAV</td></tr>
+    <tr><td class="mono">practice.py</td><td>网页练习账户：委托、FIFO 成本、已实现盈亏</td><td>SQLite 事务；写入前核对全流水</td></tr>
+    <tr><td class="mono">ledger_data.py</td><td>账本目录、对账报告、历史重放</td><td>重放必须逐日一致</td></tr>
+    <tr><td class="mono">daily_data.py</td><td>CSV 校验、BOM/CRLF/引号处理、内容寻址存储</td><td>同名不同内容不会互相覆盖</td></tr>
+    <tr><td class="mono">workbench.py</td><td>项目、数据指纹、notebook 执行与归档</td><td>解释器路径与版本随运行保存</td></tr>
+    <tr><td class="mono">web_platform.py</td><td>本机 HTTP 服务、静态站点、下载包</td><td>仅回环；8765–8784 自动选端口、同工作区复用</td></tr>
+    <tr><td class="mono">refresh.py</td><td>Yahoo 取数、生成快照、追加区间回放</td><td>网络只在这里出现</td></tr>
+    <tr><td class="mono">contracts.py</td><td>标的合约定义与离线可查性检查</td><td>不连券商</td></tr>
+    <tr><td class="mono">ibkr_contracts.py</td><td>IBKR 合约细节查询</td><td>需本地 TWS 模拟盘会话</td></tr>
+    <tr><td class="mono">ibkr_ticket.py</td><td>整股委托 → TWS BasketTrader 限价单 CSV</td><td>只出文件、不连券商；校验格式与正整数股</td></tr>
+    <tr><td class="mono">public_release.py</td><td>生成可部署到 GitHub Pages 的 zip</td><td>只含公开所需文件</td></tr>
+  </table>
+  <p class="cap">规模：18 个模块共 1,863 行；11 个测试文件 549 行；网页三件套（index/app.js/style）737 行。整个工作区无第三方运行时依赖（网页需 <span class="mono">requirements-web.txt</span>）。</p>
+
+  <h2>3.2 一处刻意的"重复"</h2>
+  <p><span class="mono">research.py</span> 与 <span class="mono">portfolio.py</span> 都能算趋势策略，<span class="mono">backtest.py</span> 也能。这不是重构没做完，而是<strong>用两条独立路径算同一个量</strong>：如果两个实现给出不同结果，说明有一处口径错了。这种"冗余校验"和物理学里用两种方法测同一个截面是同一种思路——一致不是目的，<strong>不一致能被发现</strong>才是。</p>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">04</span>六条主链路</h1>
+
+  <h2>4.1 数据链路：从网络到哈希</h2>
+  <p>整个平台只有 <span class="mono">refresh.py</span> 会访问网络。它向 Yahoo v8 chart 接口请求 SPY、BIL、^GSPC 的日线，把原始响应原样存盘，再计算：</p>
+  <ul>
+    <li><strong>会话数</strong>与首末交易日（本次快照：226 个交易日，2026-01-02 至 2026-11-24）；</li>
+    <li><strong>三种口径的复算结果</strong>：趋势、固定 70.8%、买入持有，各带收益与最大回撤；</li>
+    <li><strong>每个文件的 SHA-256</strong>，与请求 URL 一起写进 <span class="mono">summary.json</span>。</li>
+  </ul>
+  <p>目录名 = 截止日期 + <span class="mono">summary.json</span> 哈希前 12 位。读取方先验证目录名与内容一致，再验证各文件哈希，任何一步不符就拒绝运行。这一层把"数据可能被改过"从<strong>信任问题</strong>变成了<strong>校验问题</strong>。</p>
+
+  <div class="callout">
+    <span class="t">追加而不是覆盖</span>
+    每日刷新只回放新增区间，历史部分保持原文件不变。这样"昨天的结论"和"今天的结论"差异只可能来自新增的那几天，而不是整段数据被供应商悄悄重算——后者正是复权价最常见的陷阱（一次分红会追溯改写全部历史）。
+  </div>
+
+  <h2>4.2 研究链路：一张规则，八张表</h2>
+  <p><span class="mono">python quant.py research</span> 依次运行研究、20bp 成本压力、组合对照，产出：</p>
+  <div class="grid4">
+    <div class="card"><div class="k">趋势 · 2019 起 · 5bp</div><div class="v">+92.4%</div><div class="s">MDD −27.7%</div></div>
+    <div class="card"><div class="k">趋势 · 2019 起 · 20bp</div><div class="v">+88.1%</div><div class="s">MDD −28.3%</div></div>
+    <div class="card"><div class="k">买入持有 · 2019 起</div><div class="v">+203.1%</div><div class="s">MDD −33.7%</div></div>
+    <div class="card"><div class="k">固定 70.8% · 2023 起</div><div class="v">+62.5%</div><div class="s">MDD −13.4%</div></div>
+  </div>
+  <p class="cap">数字为复权价、含股息再投资、单边 5bp、现金零利息下的累计收益；由本次复算 <span class="mono">reports/*.csv</span> 得到。</p>
+  <p>趋势规则本身很朴素：以 SPY 的 200 日（或月度）趋势为开关，向上则持有，向下则转入 BIL；月度调仓，不做杠杆，不做空。它的目标不是收益最大化，而是<strong>截断左尾</strong>——这正是 2019–2025 里它少赚 110 个百分点、却把回撤从 −33.7% 压到 −27.7% 的原因。</p>
+
+  <h2>4.3 模拟链路：委托是唯一事实</h2>
+  <p>模拟分两步。第一步 <span class="mono">paper.py</span> 产出三张 CSV：<span class="mono">orders</span>（每笔委托的信号日、成交参考价、股数、状态、费用）、<span class="mono">account</span>（每日现金、股数、未含分红市值）、<span class="mono">dividends</span>（除息日、每股股息、应得金额）。第二步由 <span class="mono">reconcile()</span> 重建账户：</p>
+  <blockquote>逐日取收盘价 → 重放当日委托 → 校验成交价、费用、状态 → 更新现金与持股 → 与账本逐字段比对 → 任何不符即抛错。</blockquote>
+  <p>对账通过时输出一行：<span class="mono">752 个交易日对账通过，资金不足拒单 0 笔</span>。这行字比任何"回测收益率"都更能说明平台的可信度——它意味着账本里没有一个数字是手写的。</p>
+
+  <h2>4.4 练习账户：给"手动决策"留一个账本</h2>
+  <p>网页里的练习账户面向的是另一种场景：不是策略回放，而是<strong>人真的想买一点</strong>。输入假设成交价与股数，系统按单边 5bp 计费、四舍五入到美分，资金不足则记拒单；每笔委托写入 <span class="mono">data/practice.sqlite3</span>，并用 FIFO 计算已实现盈亏与剩余持仓成本。部分卖出时，买入成本按股数比例分摊，分摊值向下取整到美分，确保全部卖出时累计分摊额恰好等于原成本。</p>
+  <p>它同时是一道审计：页面每次读取或写入都会核对完整流水，期初本金、已核对笔数、累计费用逐项对账；旧版账户的本金是从首笔委托反推的，会被单独标注"无法独立验证"。</p>
+
+  <h2>4.5 发布链路：把"能给别人看的部分"切出去</h2>
+  <p><span class="mono">web_platform.py --package-only</span> 重新生成 <span class="mono">docs/quant-workspace.zip</span>；<span class="mono">public_release.py</span> 生成可推到 GitHub Pages 的 <span class="mono">release/quant-pages.zip</span>。公开包里只有页面、服务与项目所需源码，账本、快照、私人笔记都不进入。下载者从自己的 CSV 或合成示例开始——这是把"研究"与"数据"在分发层面分开。</p>
+
+  <h2>4.6 券商交接链路：只交文件，不接 API</h2>
+  <p>最后一跳是 <span class="mono">ibkr_ticket.py</span>：把一笔明确的整股委托——代码、主上市交易所、方向、数量、限价——写成 TWS BasketTrader 能导入的单笔限价单 CSV。字段固定为 Action / Quantity / Symbol / SecType / Exchange / Currency / TimeInForce / OrderType / LmtPrice / OutsideRth，路由写 <span class="mono">SMART/主交易所</span>，当日有效、只允许常规时段：</p>
+  <blockquote>SELL,2,SPY,STK,SMART/ARCA,USD,DAY,LMT,100.05,FALSE</blockquote>
+  <p>它刻意停在"文件"这一层：平台不存券商凭据、不建会话、不发单。账户、合约与可用资金都在 TWS 里由人核对后再发出；平台这侧只保证格式自洽（代码正则、1–999999 的整数股、价格折成整数分、主交易所代码），既不能证明合约真实存在，也不判断限价是否已经偏离。</p>
+
+  <div class="callout">
+    <span class="t">为什么不做 API 直连</span>
+    一旦代持凭据，"模拟"与"实盘"之间就没有物理隔断了：一个 bug 或一次误触，代价不再是账本里的一行拒单。文件交接把不可逆的动作留给人，把可复算的部分留给程序——这是平台唯一一处主动放弃自动化。
+  </div>
+
+</section>
+
+<section class="sheet">
+  <h1><span class="num">05</span>已有结果</h1>
+  <p class="lead">以下数字全部由本次复算 <span class="mono">reports/*.csv</span> 得到，口径统一：Yahoo 复权收盘价、含股息再投资、现金零利息、单边 5bp（注明者除外）。</p>
+
+  <h2>5.1 趋势 vs 买入持有</h2>
+  <table>
+    <thead><tr><th>组合</th><th>区间</th><th class="num">累计收益</th><th class="num">最大回撤</th><th class="num">相对持有</th></tr></thead>
+    <tr><td>趋势（5bp）</td><td>2019-01-02 – 2025-12-31</td><td class="num">+92.38%</td><td class="num">−27.65%</td><td class="num">−110.7 pp</td></tr>
+    <tr><td>趋势（20bp）</td><td>2019-01-02 – 2025-12-31</td><td class="num">+88.09%</td><td class="num">−28.30%</td><td class="num">−115.0 pp</td></tr>
+    <tr><td>买入持有</td><td>2019-01-02 – 2025-12-31</td><td class="num">+203.08%</td><td class="num">−33.72%</td><td class="num">基准</td></tr>
+    <tr><td>趋势（5bp）</td><td>2023-01-03 – 2025-12-31</td><td class="num">+50.09%</td><td class="num">−10.04%</td><td class="num">−36.2 pp</td></tr>
+    <tr><td>趋势（20bp）</td><td>2023-01-03 – 2025-12-31</td><td class="num">+48.97%</td><td class="num">−10.04%</td><td class="num">−37.3 pp</td></tr>
+    <tr><td>买入持有</td><td>2023-01-03 – 2025-12-31</td><td class="num">+86.28%</td><td class="num">−18.76%</td><td class="num">基准</td></tr>
+  </table>
+
+  <h2>5.2 三种"更笨"的对照</h2>
+  <table>
+    <thead><tr><th>组合（2023-01-03 – 2025-12-31）</th><th class="num">累计收益</th><th class="num">最大回撤</th><th>说明</th></tr></thead>
+    <tr><td>趋势 + BIL</td><td class="num">+51.80%</td><td class="num">−10.04%</td><td>回撤最小，收益最低</td></tr>
+    <tr><td>固定 70.8% SPY + 29.2% BIL</td><td class="num">+62.48%</td><td class="num">−13.39%</td><td>不做任何判断的"平均仓位"</td></tr>
+    <tr><td>后验匹配（同一波动率）</td><td class="num">+76.91%</td><td class="num">−16.75%</td><td>用结果反推的仓位，不可实现</td></tr>
+    <tr><td>满仓 SPY</td><td class="num">+86.19%</td><td class="num">−18.76%</td><td>基准</td></tr>
+  </table>
+  <p><strong>后验匹配这一行是关键。</strong>它回答"如果把趋势策略的平均仓位换成固定仓位，能不能得到同样的风险"——答案是能，而且收益更高。换句话说，趋势策略在这三年里没有提供"择时"价值，它提供的只是"降低平均仓位"。这个区分非常重要：<span class="em">降仓不等于择时</span>。</p>
+
+  <h2>5.3 仓位与回撤的物理</h2>
+  <table>
+    <thead><tr><th class="num" style="width:14%">股票仓位</th><th class="num" style="width:20%">累计收益</th><th class="num" style="width:20%">最大回撤</th><th style="width:22%">回撤谷底</th><th class="num" style="width:24%">恢复所需日历日</th></tr></thead>
+    <tr><td class="num">0%</td><td class="num">+21.31%</td><td class="num">−0.21%</td><td>—</td><td class="num">865</td></tr>
+    <tr><td class="num">25%</td><td class="num">+53.97%</td><td class="num">−8.75%</td><td>2020-03-23</td><td class="num">152</td></tr>
+    <tr><td class="num">50%</td><td class="num">+92.49%</td><td class="num">−17.41%</td><td>2020-03-23</td><td class="num">166</td></tr>
+    <tr><td class="num">75%</td><td class="num">+137.01%</td><td class="num">−25.73%</td><td>2020-03-23</td><td class="num">168</td></tr>
+    <tr><td class="num">100%</td><td class="num">+187.33%</td><td class="num">−33.72%</td><td>2020-03-23</td><td class="num">173</td></tr>
+  </table>
+  <p class="cap">2018-01-02 – 2025-12-31；0% 仓位的"回撤"来自现金替代品的微小波动，其 865 天是 BIL 自身在 2020–2022 低利率期的价格修复。</p>
+  <p>这张表是平台里最"反策略"的一张：收益随仓位近似线性增长，回撤也近似线性增长，但<strong>恢复时间不线性</strong>——75% 与 100% 只差 5 天，而 25% 与 50% 差 14 天。它说明仓位决策的真正代价不在回撤幅度，而在<strong>回撤期间你是否有现金流和耐心</strong>。</p>
+
+  <h2>5.4 2026 样本外</h2>
+  <div class="kpi">
+    <div><div class="v">−3.55%</div><div class="k">趋势 · 回撤 −11.46%</div></div>
+    <div><div class="v">+5.33%</div><div class="k">固定 70.8% · 回撤 −8.05%</div></div>
+    <div><div class="v">+5.98%</div><div class="k">买入持有 · 回撤 −11.46%</div></div>
+    <div><div class="v">226</div><div class="k">交易日（01-02 – 11-24）</div></div>
+  </div>
+  <p>样本外没有出现"策略救场"的剧情：趋势策略在震荡上行里被反复止损，固定仓位反而最稳。这个结果被原样写进报告，没有调参、没有换窗口。<strong>平台的价值在这里体现得最清楚——它让你在亏钱之前就知道自己不灵。</strong></p>
+
+  <div class="callout warn">
+    <span class="t">口径提醒</span>
+    同一段 2026 行情用整股模拟账户跑（<span class="mono">paper.py</span>，10,000 美元、不含分红的价格口径），得到趋势 −4.34%、固定 70.8% +3.62%。差异来自整数股取整与分红，不是程序错误。
+  </div>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">06</span>护栏与局限</h1>
+
+  <h2>6.1 十条护栏</h2>
+  <table>
+    <thead><tr><th style="width:6%" class="num">#</th><th style="width:30%">护栏</th><th>实现方式</th></tr></thead>
+    <tr><td class="num">1</td><td>无未来函数</td><td>信号只用当日及以前数据；成交在次日收盘；引擎校验成交日晚于信号日</td></tr>
+    <tr><td class="num">2</td><td>数据不可篡改</td><td>快照目录名绑定 <span class="mono">summary.json</span> 哈希，读取前逐文件校验 SHA-256</td></tr>
+    <tr><td class="num">3</td><td>账本可重建</td><td>只存委托，现金与持仓由对账函数重放；任何字段不符即抛错</td></tr>
+    <tr><td class="num">4</td><td>成本双向计</td><td>买入与卖出都按成交金额单边 5bp 计费；拒单不计费但记录状态</td></tr>
+    <tr><td class="num">5</td><td>整数股约束</td><td>模拟账户按整股下单，买不起就拒单，不做隐式缩放</td></tr>
+    <tr><td class="num">6</td><td>分红独立</td><td>按除息日前收盘持股计息，单独成表，不复利、不并入 NAV</td></tr>
+    <tr><td class="num">7</td><td>运行可追溯</td><td>每次运行归档解释器路径、版本、输出与状态，UTC 排序</td></tr>
+    <tr><td class="num">8</td><td>发布隔离</td><td>公开包只含页面与服务源码；账本、快照、私人笔记不进入分发</td></tr>
+    <tr><td class="num">9</td><td>本机同源</td><td>只监听回环；Host 限 localhost/127.0.0.1；写请求还须 Origin 与 Host 一致，否则 403</td></tr>
+    <tr><td class="num">10</td><td>单写者</td><td>写操作共用一把进程内锁，同时只允许一个任务；并发请求返回 409，避免两个窗口改同一账本</td></tr>
+  </table>
+
+  <h2>6.2 八条已知局限</h2>
+  <ul>
+    <li><strong>只有日线。</strong>没有盘中数据，无法验证 10:00 入场、15:55 平仓这类细节；所有结论都是收盘口径。</li>
+    <li><strong>没有滑点模型。</strong>5bp 是假设，不是标定值；小资金买 SPY/BIL 影响很小，但换成小盘股就不成立。</li>
+    <li><strong>现金零利息。</strong>BIL 充当现金替代品，其价格波动计入组合，而真实现金有利息；这轻微低估"空仓"收益。</li>
+    <li><strong>无税。</strong>股息预扣与资本利得税未建模；香港居民美股股息 30% 预扣会显著改变含股息结论。</li>
+    <li><strong>样本短。</strong>2018–2026 只有一次快速下跌（2020）与一次慢熊（2022），难辨"策略有效"与"行情合适"。</li>
+    <li><strong>无多重检验校正。</strong>报告里只有一条主规则加若干对照，没有做 DSR；一旦开始搜索参数，必须补上。</li>
+    <li><strong>单机、单用户。</strong>只有一把进程内写锁，没有权限模型与会话隔离；服务只监听回环地址。</li>
+    <li><strong>委托文件无合约校验。</strong>CSV 只保证格式自洽；合约是否存在、能否交易、限价偏离，到 TWS 导入才暴露。</li>
+  </ul>
+
+  <div class="callout" style="margin-top:1mm">
+    <strong>一句自评。</strong>它的可信度来自"愿意让自己难看"：负结果在报告里、拒单在账本里、哈希不符直接报错——不是更好的预测器，而是更严格的记录仪。
+  </div>
+</section>
+
+<!-- ============ 第二部分 ============ -->
+<section class="part sheet">
+  <div style="font-size:8.4pt;letter-spacing:.3em;color:#0e7c86;margin-bottom:2mm">PART II</div>
+  <h1><span class="num">07</span>五个阶段与十六段会话</h1>
+  <p class="lead">2026-11-15 至 11-26，同一个工作区路径下发生了 16 段对话（另有一段空会话）。它们不是线性推进的，中间有一次明显的"推倒重来"：先造重系统，再回到小工作台。</p>
+
+  <div class="tl">
+    <div class="ev"><div class="when">11-15 12:50 – 18:21</div><div class="what">立规矩：七阶段研究流程、三条硬纪律、多重检验噪声表</div><div class="res">产出：S0–S7 流程文档、M0 环境、DSR 噪声量化</div></div>
+    <div class="ev"><div class="when">11-15 13:16 – 18:26</div><div class="what">数据源尽调：Polygon.io（现名 Massive）能力边界与套餐</div><div class="res">产出：能做什么/不能做什么清单、最小可行第一步</div></div>
+    <div class="ev"><div class="when">11-15 21:06 – 11-16 00:59</div><div class="what">多智能体工程：数据层 M1、引擎 M2、因子 M3、验证 S5 并行建设</div><div class="res">产出：8 个独立任务会话、377 项测试、13 项审计发现</div></div>
+    <div class="ev"><div class="when">11-16 01:57 – 11-18 16:51</div><div class="what">策略与资金约束：60/10/30 结构、持仓率、低波核心</div><div class="res">产出：三方案五年回测、事件 overlay 上限 5%、458 项测试</div></div>
+    <div class="ev"><div class="when">11-25 16:40 – 11-26 00:52</div><div class="what">平台自述：九项功能、架构图、"量化的关键在哪里"、十八条完善路线</div><div class="res">产出：功能清单、架构图、五层关键、路线图</div></div>
+    <div class="ev"><div class="when">11-26 01:26 – 14:44</div><div class="what">数据源整合与市场选择：Tiingo/SSGA/Nasdaq/FRED 实测；美股 vs A 股；个人 alpha 排序</div><div class="res">产出：<span class="mono">DATA-SOURCES.md</span>（407 行）、市场选择结论</div></div>
+    <div class="ev"><div class="when">11-26 20:19 –</div><div class="what">本文档：把上述讨论与当前平台整理成册</div><div class="res">产出：本 PDF</div></div>
+  </div>
+
+  <h2>7.1 会话索引</h2>
+  <table class="session-tbl">
+    <thead><tr><th style="width:19%">会话</th><th class="num" style="width:9%">提问条数</th><th>主题</th><th style="width:26%">主要产出</th></tr></thead>
+    <tr><td>session-64d28970</td><td class="num">3</td><td>研究流程与阶段划分</td><td>S0–S7、三条硬纪律、DSR 噪声表</td></tr>
+    <tr><td>session-8f1b2de5</td><td class="num">8</td><td>Polygon/Massive 尽调</td><td>能力边界、套餐约束、最小第一步</td></tr>
+    <tr><td>session-a3fe2bd5</td><td class="num">24</td><td>多智能体主线</td><td>M1–M3、S5、377 测试、动量否定</td></tr>
+    <tr><td>session-660f0e14</td><td class="num">9</td><td>策略与资金约束</td><td>持仓率 70%、低波核心、458 测试</td></tr>
+    <tr><td>session-7847310d</td><td class="num">6</td><td>平台讲解与路线</td><td>九项功能、架构图、十八条路线</td></tr>
+    <tr><td>session-21c06d10</td><td class="num">4</td><td>数据源调研</td><td>四源矩阵、自算复权、事件缺口</td></tr>
+    <tr><td>session-09a90eb6</td><td class="num">2</td><td>美股 vs A 股、个人优势</td><td>制度对比、策略排序、core-satellite</td></tr>
+    <tr><td>8 个任务会话</td><td class="num">9</td><td>公司行为、引擎测试、审计、因子、验证层</td><td>13 项审计发现、三闸门、无前视协议</td></tr>
+  </table>
+  <p class="cap">表中"8 个任务会话"为 <span class="mono">3209a6b4 / 0195ad1d / 4040383c / 8fd50666 / ee5457fe / 2868454b / da965bcf / 9bb18ed3</span>，均由主会话派生，各自只承担一个可独立验收的任务。</p>
+
+  <div class="callout warn">
+    <span class="t">一个必须说清楚的版本问题</span>
+    11-15 至 11-18 的会话里开发的是一套放在 <span class="mono">src/quant/</span> 下的模块化代码库（数据层、引擎、因子、验证），它<strong>已不在当前工作区</strong>。今天打开 <span class="mono">/Users/freedom/项目/QUANT</span> 看到的 18 个平铺模块，是 11-25 之后重新收敛出来的另一个实现：更小、无第三方依赖、以网页工作台为中心。两者共享同一套方法论，但不共享代码。本文档在讲历史时明确标注"早期代码库"，讲平台时只描述当前存在的文件。
+  </div>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">08</span>阶段一：先立规矩</h1>
+  <p class="lead">第一天的讨论没有写一行策略代码，全部花在"怎么知道自己错了"上。</p>
+
+  <h2>8.1 七阶段流程 S0–S7</h2>
+  <p>讨论的起点是一个朴素但容易被跳过的问题：一个人做量化，应该按什么顺序做事？最终形成的划分是：</p>
+  <table>
+    <thead><tr><th style="width:12%">阶段</th><th style="width:26%">内容</th><th>验收标准</th></tr></thead>
+    <tr><td>S0</td><td>问题定义与假设</td><td>能用一句话说清"钱从哪来"，并写出可被否证的预测</td></tr>
+    <tr><td>S1</td><td>数据层</td><td>冻结快照、哈希、交易日历核对、公司行动齐全</td></tr>
+    <tr><td>S2</td><td>研究环境</td><td>可复现的脚本、固定解释器、无网络依赖</td></tr>
+    <tr><td>S3</td><td>引擎与回测</td><td>三闸门：无前视、成本双向、账本可重建</td></tr>
+    <tr><td>S4</td><td>因子与组合</td><td>截面处理、去极值、行业中性、换手与容量</td></tr>
+    <tr><td>S5</td><td>验证</td><td>Purged K-Fold、试验台账、DSR、置换检验</td></tr>
+    <tr><td>S6</td><td>模拟盘</td><td>逐日对账、拒单处理、滑点标定</td></tr>
+    <tr><td>S7</td><td>小资金实盘</td><td>与模拟盘偏差可解释、有停止条件</td></tr>
+  </table>
+  <p>这套划分的价值不在名字，而在<strong>每一阶段的验收标准都是可检查的</strong>：没有通过 S3 的三闸门，就不允许进入 S4；没有通过 S5 的显著性检验，就不允许谈 S6。</p>
+
+  <h2>8.2 三条硬纪律</h2>
+  <div class="grid3">
+    <div class="card"><div class="k">纪律一</div><div class="v" style="font-size:11pt">先记账，后看结果</div><div class="s">任何参数搜索前先在试验台账登记，避免"试到显著为止"</div></div>
+    <div class="card"><div class="k">纪律二</div><div class="v" style="font-size:11pt">先否决，后优化</div><div class="s">新想法先用最便宜的方式证伪；证伪不了才值得投入</div></div>
+    <div class="card"><div class="k">纪律三</div><div class="v" style="font-size:11pt">先样本外，后结论</div><div class="s">没有样本外或独立窗口，任何夏普都只是描述，不是证据</div></div>
+  </div>
+
+  <h2>8.3 多重检验的噪声有多大</h2>
+  <p>为了给"试多少组参数算过拟合"一个量化答案，讨论里算了一张表：5 年日频数据下，真实夏普为 0 时，单条策略夏普的 1σ 约 <strong>0.45</strong>。如果试 N 组互不相关的参数并取最大值，期望最大夏普为：</p>
+  <table>
+    <thead><tr><th class="num">试验次数 N</th><th class="num">1</th><th class="num">10</th><th class="num">100</th><th class="num">1000</th></tr></thead>
+    <tr><td>期望最大夏普（纯噪声）</td><td class="num">0.00</td><td class="num">0.70</td><td class="num">1.13</td><td class="num">1.46</td></tr>
+    <tr><td>通过 DSR &gt; 0.95 所需样本内夏普</td><td class="num">0.74</td><td class="num">1.44</td><td class="num">1.87</td><td class="num">2.19</td></tr>
+  </table>
+  <p>这张表后来成了平台的"常识基线"：如果你试了 100 组参数，得到 1.2 的夏普，那和抛硬币没有区别。它也解释了为什么后来的因子研究必须带试验台账——<strong>N 不是一个可以事后补记的数字</strong>。</p>
+
+  <h2>8.4 同一天的另一条线：数据源尽调</h2>
+  <p>与流程设计并行，另一段对话在核实 Polygon.io（2025-10-30 更名 Massive）到底能给什么。结论被压缩成一张"能做/不能做"清单：</p>
+  <div class="grid2">
+    <div class="card"><div class="k">Starter 档（$29/月，5 年窗口）能做</div><div style="font-size:9pt;margin-top:1mm">横截面因子研究、时点宇宙、自建复权与总收益、DSR/置换检验、事件研究（拆股、分红、财报日）、冻结快照与质检流程</div></div>
+    <div class="card"><div class="k">不能做</div><div style="font-size:9pt;margin-top:1mm">日内与高频（无分钟线、trades、quotes）、10 年以上样本（窗口自 2021-11-16 起、且逐日滚动）、S&amp;P 500 历史成分、实时信号、基本面时点数据</div></div>
+  </div>
+  <p>这次尽调留下两个长期影响：一是"窗口滚动"这个约束让大家意识到<strong>必须尽早一次性回填并冻结</strong>，否则回测边界会随时间漂移；二是"没有历史成分股"直接排除了指数相对研究，把方向收窄到 ETF 层面——这正是今天平台只做 SPY/BIL 的原因之一。</p>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">09</span>阶段二：数据与引擎</h1>
+  <p class="lead">11-15 晚间到 11-16 凌晨，主线会话派生八个任务会话并行推进。这一段是全部讨论里工程密度最高的部分，也是"测量"这套价值观真正落地的地方。</p>
+
+  <h2>9.1 公司行动：复权的正确做法</h2>
+  <p>M1 数据层要解决的第一个问题是分红与拆股。做法是：用<strong>原始收盘价 + 官方分红</strong>自建复权因子，而不是直接使用供应商的复权价。验收方式是与 Yahoo 的因子对拍：</p>
+  <table>
+    <thead><tr><th style="width:34%">检验</th><th>结果</th></tr></thead>
+    <tr><td>NVDA 拆股区间对拍（2024-06-05 – 06-12）</td><td>最大绝对差 <span class="mono">1.421e-14</span></td></tr>
+    <tr><td>SPY 2025 价格收益 vs 总收益</td><td>16.6393% vs 18.0050%，差 1.3657 pp（即股息贡献）</td></tr>
+    <tr><td>测试数量</td><td>33 项；另一任务补 91 项后全仓 147 项</td></tr>
+  </table>
+  <p>这段讨论产出了一个后来被反复引用的判断：<span class="em">供应商的复权价是"参考实现"，不是"真值"</span>。真值是交易所公布的现金分红与拆股比例，其余都是算法。</p>
+
+  <h2>9.2 引擎三闸门</h2>
+  <p>回测引擎的验收被拆成三道独立的闸门，任何一道不过就不允许进入下一阶段：</p>
+  <ol>
+    <li><strong>闸门一：无前视。</strong>截断未来数据并随机篡改未来价格/成交量，重跑历史决策，结果必须逐位一致。</li>
+    <li><strong>闸门二：账本一致。</strong>从委托表重建账户，与引擎输出逐字段比对；差额必须为零或低于浮点容差。</li>
+    <li><strong>闸门三：基准可复现。</strong>用一个已知答案的基准策略（如 buy-and-hold）复算，必须与解析解一致。</li>
+  </ol>
+  <p>三道闸门都通过后，还做了一次独立的<strong>SPY 总收益复核</strong>：用 f64 benchmark 对比，最大差 <span class="mono">0.0</span>；面板用 float32 时最大差 <span class="mono">1.133e-07</span>，累计漂移 <span class="mono">−5.9e-09</span>，据此建议把闸门容差设为 <span class="mono">atol ≥ 1e-6</span>。这个细节后来救了命——它把"浮点误差"和"逻辑错误"区分开了。</p>
+
+  <h2>9.3 引擎测试发现的真实 Bug</h2>
+  <div class="callout warn">
+    <span class="t">BUG #1 稀疏权重越界</span>
+    当目标权重只给出部分标的时，引擎按全量索引取值，触发 <span class="mono">IndexError</span>。修复方式是把权重展开到全标的再计算。
+  </div>
+  <div class="callout warn">
+    <span class="t">BUG #2 除息日清仓丢股息</span>
+    若在除息日当天把持仓清零，引擎按"日终持股"计算股息，导致应得的 2,000 美元股息被漏记。修复方式是改用"除息日前一日收盘持股"。
+  </div>
+  <p>两个 bug 都不是策略问题，而是<strong>会计问题</strong>。这也印证了阶段一的那句话：新手 90% 的死因不是模型不够好，而是测量在骗自己。</p>
+
+  <h2>9.4 十三项独立审计</h2>
+  <p>另一个任务会话对引擎做了一次"敌意审计"，逐条列问题而不改代码。十三条发现里，五条被标为高危：</p>
+  <table>
+    <thead><tr><th style="width:8%">编号</th><th>发现</th><th style="width:30%">后果</th></tr></thead>
+    <tr><td>F1</td><td>第三道闸门不覆盖外部传入的权重</td><td>一个"1 日前视 oracle"可跑出 30 日 +32.06%、夏普 7.53 的假结果</td></tr>
+    <tr><td>F2</td><td>同日拆股 + 分红按拆后股数派息</td><td>每个事件 ±1% NAV，样本内 74 个事件</td></tr>
+    <tr><td>F3</td><td>多转空静默失败</td><td>期望 −50 股，实际 0 股，仓位与意图不符</td></tr>
+    <tr><td>F5</td><td>做空杠杆无上限</td><td>可建出 gross 2.503× NAV 的组合</td></tr>
+    <tr><td>F7</td><td>报告声称已覆盖做空，实际未实现</td><td>文档与代码不一致，误导使用者</td></tr>
+  </table>
+  <p>其余八条（借券费污染成交额、非交易日事件被丢弃、非 USD 分红忽略、配置非唯一事实来源、CAGR 文档、换手表述、close+delay0、LULD/停牌/退市未实现）都被记录进问题清单，按优先级修复。这次审计的方法值得记住：<strong>不让写代码的人审自己的代码</strong>，并且要求每条发现都给出可复现的触发条件。</p>
+
+  <h2>9.5 这一阶段的净结果</h2>
+  <p>到 11-16 凌晨，早期代码库有 377 项测试通过，三道闸门全绿，策略级无前视协议在 47 个决策日上零违规。这些数字很漂亮，但它们保护的是一个<strong>还没有 alpha 的系统</strong>——这一点在当时就被明确写了下来。</p>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">10</span>阶段三：因子与否定</h1>
+  <p class="lead">M3 是全部讨论里最重要的一个实验，因为它的结论是"不行"。</p>
+
+  <h2>10.1 实验设计</h2>
+  <ul>
+    <li><strong>因子</strong>：12-1 动量，即 <span class="mono">shift(21)/shift(273) − 1</span>，跳过最近一个月以避开短期反转。</li>
+    <li><strong>宇宙</strong>：月度时点（PIT）股票池，共 61 期，曾入选 7,066 只，中位数每期 3,043 只；门槛为前收盘 ≥ $5、20 日均成交额 ≥ $1M、仅普通股。</li>
+    <li><strong>组合</strong>：按因子取前 20%，等权，单票上限 5%，至少 50 只。</li>
+    <li><strong>区间</strong>：2022-12-30 – 2026-11-13，972 个交易日，初始 1,000,000 美元。</li>
+    <li><strong>验证</strong>：Purged K-Fold + Embargo、试验台账（N=1）、DSR、策略级无前视协议。</li>
+  </ul>
+
+  <h2>10.2 结果</h2>
+  <table>
+    <thead><tr><th>运行</th><th class="num">累计收益</th><th class="num">CAGR</th><th class="num">夏普</th><th class="num">最大回撤</th></tr></thead>
+    <tr><td>零成本</td><td class="num">+53.45%</td><td class="num">11.75%</td><td class="num">0.392</td><td class="num">−28.09%</td></tr>
+    <tr><td>成本 ×1</td><td class="num">+51.54%</td><td class="num">11.39%</td><td class="num">0.378</td><td class="num">−28.19%</td></tr>
+    <tr><td>成本 ×3</td><td class="num">+47.65%</td><td class="num">10.64%</td><td class="num">0.349</td><td class="num">−28.44%</td></tr>
+    <tr><td><strong>SPY 买入持有</strong></td><td class="num"><strong>+106.82%</strong></td><td class="num">20.76%</td><td class="num">1.020</td><td class="num">−18.76%</td></tr>
+  </table>
+  <p>成本后跑输基准 <strong>55.28 个百分点</strong>，成本 ×1 下累计费用 17,141 美元。分折夏普为 −0.508 / 1.241 / −0.194 / 1.759 / −0.069，均值 0.446，波动极大——这正是"少数几折赚钱、多数折不赚钱"的典型形态。</p>
+  <p>DSR 检验给出 <strong>0.770</strong>（N=1、n_obs=971、阈值 0.95）；在同等条件下，样本内夏普至少要 0.838 才可能显著。结论明确：<span class="em">这不是 alpha，是管道验证通过</span>。</p>
+
+  <h2>10.3 为什么这个"失败"有价值</h2>
+  <p>因为它花的是最便宜的成本：几小时算力加一次诚实的检验，而不是几年实盘和一笔学费。讨论里对这件事的总结值得原文保留：</p>
+  <blockquote>"从哪里入手"不是先找信号，而是先建一套能低成本否定自己的流程。现在它已经跑出第一个否定结果：一个看起来合理的经典因子，在补齐时点宇宙、成本、执行时点和无前视校验之后，并没有跑赢买入持有。这正是我希望它做的事——在投入更多精力前先告诉你"这条不行"。</blockquote>
+  <p>这次实验也暴露了早期代码库的边界：单一策略、单窗口、无参数搜索；宇宙是月度快照，月内事件只能近似；退市与停牌用 carry-last 价格近似；历史费率与 5bp 滑点是假设而非标定；分红现金入账不复利；float32 面板不适合日频信号。这些限制后来都变成了"不要在这套代码上做高频"的理由。</p>
+
+  <h2>10.4 验证层的独立建设</h2>
+  <p>与 M3 并行的 S5 验证层，目标是把"显著性"做成流水线而不是手工判断：</p>
+  <div class="grid3">
+    <div class="card"><div class="k">Purged K-Fold</div><div class="v" style="font-size:10.5pt">带禁运期</div><div class="s">训练集与验证集之间留出 embargo，避免重叠样本泄漏</div></div>
+    <div class="card"><div class="k">试验台账</div><div class="v" style="font-size:10.5pt">N 不可事后补</div><div class="s">每条试验记录 15 个字段，同配置重复运行不重复计数</div></div>
+    <div class="card"><div class="k">DSR / 置换</div><div class="v" style="font-size:10.5pt">双重门槛</div><div class="s">收缩夏普 + 打乱标签重跑，两个都过才算显著</div></div>
+  </div>
+  <p>这三件东西后来没有全部搬进当前平台——当前平台只有 40 项测试，没有 DSR。这是一个<strong>有意的取舍</strong>：当策略池缩到"一条趋势规则 + 三个对照"时，多重检验的风险大幅下降，维护一套验证流水线的边际价值也随之下降。取舍本身被记录在讨论里，而不是被悄悄忘掉。</p>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">11</span>阶段四：策略与资金约束</h1>
+  <p class="lead">11-16 至 11-18 的讨论从"造系统"转向"这套系统要服务什么目标"。约束条件第一次变得具体：一个约三个月的比赛窗口、一个 50% 的持仓率要求、一个 30% 现金上限。</p>
+
+  <h2>11.1 从"有没有 alpha"到"仓位结构"</h2>
+  <p>资金结构定为 <strong>60% 核心 + 10% 战术 + 30% 现金</strong>。问题出在战术端：旧做法在没有事件时把 10% 停在 SGOV（短债），如果计持仓只算权益类，那么每日持仓只有 60%，全赛程平均仅 <strong>44.1%</strong>，不满足 50% 的要求。</p>
+  <p>解法不是加杠杆，而是<strong>改停车资产</strong>：把战术资金常驻 SPLV（低波 ETF），其中至少 5% 常驻、最多 5% 在事件发生时切换成高贝塔个股。这样无事件时每日持仓 = 70%，全赛程平均 51.4%，空仓日 0 天；事件仓上限 2 笔 × 2.5%，止损只把事件股票换回 SPLV，不换回现金。</p>
+
+  <h2>11.2 三方案五年回测</h2>
+  <table>
+    <thead><tr><th>方案</th><th class="num">5 年收益</th><th class="num">夏普</th><th class="num">最大回撤</th><th class="num">计持仓均值</th><th class="num">最近 6 个月</th></tr></thead>
+    <tr><td>旧：SPY 60 + SGOV 10</td><td class="num">+40.62%</td><td class="num">0.33</td><td class="num">−15.27%</td><td class="num">60.04%</td><td class="num">+1.65%</td></tr>
+    <tr><td>只修持仓：SPY 60 + SPLV 10</td><td class="num">+41.59%</td><td class="num">0.33</td><td class="num">−16.74%</td><td class="num">70.02%</td><td class="num">+2.46%</td></tr>
+    <tr><td>低波核心：USMV 40 + SPLV 30</td><td class="num">+24.10%</td><td class="num">0.08</td><td class="num">−11.62%</td><td class="num">69.98%</td><td class="num">+7.00%</td></tr>
+  </table>
+  <p>三个结果各有代价：只修持仓几乎不改变收益与夏普，但把回撤从 −15.27% 扩到 −16.74%（因为 SPLV 有权益 beta）；低波核心在最近 6 个月和比赛窗口明显占优（夏普 1.42），但五年全样本夏普只有 0.08，在 2023–2024 的大盘牛市里会显著跑输。讨论里对这条的定性很克制：<span class="em">这是风格依赖，不是永久 alpha</span>。</p>
+
+  <h2>11.3 事件 overlay 的证伪</h2>
+  <p>原始设想是用 FOMC、选举、CPI 等事件做战术增强。42 个事件里筛出 17 个合格信号，日频近似回测显示<strong>没有稳定增量</strong>：五年从 +40.62% 提到 +41.09%，但最近 6 个月反而从 7.00% 降到 6.36%，夏普从 1.42 降到 1.25。原因被定位得很清楚——日频回测只能买在次日开盘，错过了 11 月 3 日那类盘中脉冲。</p>
+  <p>结论：保留事件仓，但<strong>上限 5%、最多 2 笔、默认当日平</strong>；在拿到分钟数据验证"10:00 入场、盘中量比、VWAP、15:55 平仓"之前，不放大到 10–15%。这是一次典型的"用便宜的方法否决了一个昂贵的方向"。</p>
+
+  <h2>11.4 两个没能立刻回答的口径问题</h2>
+  <p>讨论里有两个问题被明确留白，而不是含糊带过：</p>
+  <ul>
+    <li><strong>"1 月初之前 50%"怎么算？</strong>若是"到 1 月 8 日全赛程 64 天平均 ≥ 50%"，剩余约 35 天需要 91.4% 的日均持仓，超过 75% 上限，数学上不可能；若是"剩余期/月度 50%"，当前 70% 方案轻松通过。处理方式是按最严格解释执行（每日 70%、0 空仓），并把这个歧义写进决策记录。</li>
+    <li><strong>30% 现金是不是硬约束？</strong>按硬约束处理，只改 10% 战术额度内部结构，不动 60/10/30；若要更高仓位，需要先改变资金结构，那属于另一个决策。</li>
+  </ul>
+  <p>这类"先把口径钉死、再谈结果"的做法，是十六段讨论里最一致的习惯。</p>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">12</span>阶段五：平台化与市场选择</h1>
+  <p class="lead">11-25 之后，讨论从"怎么建"转向"建来做什么"。三段对话分别回答了：这个平台现在有什么、数据从哪来才可信、以及个人到底该在哪个市场做。</p>
+
+  <h2>12.1 平台自述：十项功能、五层关键、十八条路线</h2>
+  <p>第一轮的问题是"介绍一下这个平台"。回答梳理出九项能力：冻结行情与哈希校验、趋势/持有/固定仓位回测、成本与起点敏感性、仓位-回撤表、整股模拟与逐日对账、分红计提、网页工作台（数据集、项目、notebook 归档）、练习账户（FIFO、审计）、静态站点与发布包。</p>
+  <p>第二轮要架构图；第三轮问"量化的关键在哪里"，回答给出五层判断，且顺序本身就是观点：</p>
+  <table>
+    <thead><tr><th style="width:6%" class="num">#</th><th style="width:24%">关键</th><th>理由</th></tr></thead>
+    <tr><td class="num">1</td><td>优势要有经济解释</td><td>每分超额都得有人愿意亏给你；说不清来源的规律默认按数据挖掘处理</td></tr>
+    <tr><td class="num">2</td><td>测量必须防自欺</td><td>前视、幸存者、过拟合、多重检验、费用与税；这是新手 90% 的死因</td></tr>
+    <tr><td class="num">3</td><td>风险决定生存率</td><td>收益线性放大，回撤是复利杀手；先活到优势兑现</td></tr>
+    <tr><td class="num">4</td><td>成本、容量与自适应</td><td>5bp→20bp 就把趋势策略从 +92.4% 打到 +88.1%；市场会学习，规律会衰减</td></tr>
+    <tr><td class="num">5</td><td>流程、复现与性格</td><td>假设→冻结→回测→样本外→纸面→小资金，每步留档；接受多数策略跑不赢基准</td></tr>
+  </table>
+  <p>此后平台又补了第十项能力：把整股委托写成 TWS BasketTrader 可导入的限价单文件（见 4.6）。它既不属于研究，也不属于模拟，而是"交接"。</p>
+  <p>第四轮要"完善路线"，回答列出十八条，按优先级归为四类：执行层（实时数据、IBKR 下单、滑点标定）、研究层（分钟数据、事件研究、因子扩展）、工程层（CI、类型检查、性能）、文档层（口径说明、决策记录）。本文档的第十四节把这十八条重新收敛为 P0/P1/P2。</p>
+
+  <h2>12.2 数据源：四源矩阵与"不要相信 adjclose"</h2>
+  <p>11-26 凌晨的实测给出了一张免费数据源矩阵，核心结论是<strong>分层而不是万能 API</strong>：</p>
+  <table>
+    <thead><tr><th style="width:18%">角色</th><th style="width:22%">来源</th><th>实测事实</th></tr></thead>
+    <tr><td>复权主源</td><td>Tiingo</td><td>1,000 次/日、50 次/时、500 代码/月；提供 adjClose、divCash、splitFactor</td></tr>
+    <tr><td>公司行动真值</td><td>SSGA 官方分红 xlsx</td><td>13,464 行；SPY 136 条回溯至 1993、BIL 233 条至 2007；6 位小数，含资本利得</td></tr>
+    <tr><td>独立校验</td><td>Nasdaq API（免 key）</td><td>SPY/BIL/AAPL 各 2,513 行（2016-11-25 – 2026-11-24），仅原始 OHLCV</td></tr>
+    <tr><td>交易日历</td><td>FRED SP500</td><td>2018–2025 非空日 2,011 个，与 Yahoo 完全一致，0 缺失</td></tr>
+    <tr><td>执行对账</td><td>IBKR</td><td>ADJUSTED_LAST + 公司行动，需本地账户</td></tr>
+  </table>
+  <p>三个实测失败同样重要：Yahoo 连续请求后进入 HTTP 429 且约 40 分钟未恢复，Stooq 返回 JS 验证页无法取 CSV，Alpha Vantage 的复权端点需付费。它们决定了平台必须<strong>缓存、退避、多源交叉</strong>，而不能在回测时直连接口。</p>
+  <p>最有价值的一条验证是自算复权：用官方 7 次分红与原始收盘价连乘，得到 2025-01-02 的累计因子 <span class="mono">0.980732879</span>，Yahoo 为 <span class="mono">0.980732856</span>，差 <strong>0.00023 bp</strong>。这说明 adjclose 就是这套算法：供应商值可降级为"参考实现"，复现性交给自己的因子。它同时暴露了当前事件文件只含 2026 年三次分红、缺 2025 年四次，此前快照里 1.16% 的差额正来自这里。</p>
+
+  <h2>12.3 市场选择：美股 vs A 股</h2>
+  <p>框架是四个因子相乘：<strong>毛 alpha × 可执行性 × 可复现性 × 容量与生存率</strong>。A 股在第一项占优，后三项大多输给美股。用高能物理的话说：A 股的统计误差（IC）小，系统误差（制度、政策、成交假设）大；美股反过来。</p>
+  <table>
+    <thead><tr><th style="width:16%">维度</th><th>美股</th><th>A 股</th></tr></thead>
+    <tr><td>交易制度</td><td>T+0；无个股涨跌停（有 LULD）；做空、期权、杠杆齐全</td><td>T+1；主板 ±10%、双创 ±20%；融券余额仅两三百亿，转融券 2024-07 暂停</td></tr>
+    <tr><td>成本</td><td>佣金极低；卖出 SEC fee ≈ 0.0028%；主要成本是点差</td><td>卖出印花税 0.05% + 佣金万 2–3 + 过户费 + 滑点；日换手 50% 一年多出 8–10 个点</td></tr>
+    <tr><td>数据</td><td>时点数据、EDGAR/FRED 成熟</td><td>免费源有停牌、复权、公告日、退市、ST 陷阱；Wind/Choice 贵</td></tr>
+    <tr><td>监管</td><td>规则稳定；PDT $25k 门槛 2026-06-04 取消（FINRA 26-10）</td><td>2024 微盘股、DMA 去杠杆、2025 程序化新规，需留政策尾部风险预算</td></tr>
+  </table>
+  <p>时点判断也被写得很直接：A 股 2025 年 300/500/1000 指增年化 6.6%/8.8%/18.6%，但 2026 上半年量化私募总规模冲到 3 万亿、股票多头 1.83 万亿（半年 +1.1 万亿），Q1 超额已明显走弱。这是"业绩好、资金涌入、超额衰减"的典型过程——现在进去，是在为前两年的 alpha 付拥挤费。</p>
+  <p>落到使用上：<strong>美股做主战场</strong>（数据、IBKR paper、冻结快照都已就位，边际成本近零），A 股只在具备内地账户与数据时做研究性辅助；若一定要回测 A 股，先加三道摩擦——涨跌停不可成交、T+1 才能卖、停牌与退市处理。</p>
+
+  <h2>12.4 个人最容易盈利的方向</h2>
+  <p>最后一轮讨论把"最容易"拆成两种盈利：绝对收益（股权风险溢价、期限溢价、波动率溢价）与超额收益（零和，必须回答"谁在亏钱给你"）。个人的结构性优势是<strong>资金小、可以不做、不用排名、能等</strong>；劣势是没有低延迟、没有另类数据、没有融券和杠杆优势。</p>
+  <p>排序：系统化 beta + 风险预算（高概率、高可行）→ 美股小市值价值/反转（容量几千万至几亿美元）→ 事件驱动（PEAD、指数纳入、回购）→ 期权卖方 overlay（高胜率、尾部风险）→ 统计套利 → 可转债与封闭基金 → 日内与 HFT（低概率、低可行）。</p>
+  <p>落到这个平台上，配置建议是 <strong>核心 60–80% 低成本 ETF + 趋势/风险预算，卫星 20–40% 小市值价值/反转 + 事件，overlay 0–10% covered call 或 put spread</strong>；每个卫星策略先 paper 3–6 个月并记录成交率与滑点，再谈资金。</p>
+  <div class="callout">
+    <span class="t">三个反直觉的点</span>
+    ① "最容易盈利"往往意味着"最不刺激"：低频、无聊、容量小。<br>
+    ② 个人最大的优势是"可以不做"，而不是"做得更快、更聪明"。<br>
+    ③ 回测夏普 &gt; 2、容量又大、规则又简单——先假设你错了（前视、幸存者、成本、多重检验）。
+  </div>
+</section>
+
+<!-- ============ 第三部分 ============ -->
+<section class="part sheet">
+  <div style="font-size:8.4pt;letter-spacing:.3em;color:#0e7c86;margin-bottom:2mm">PART III</div>
+  <h1><span class="num">13</span>十条共识</h1>
+  <p class="lead">十六段对话跨度十二天，方向换过两次，但下面这些判断反复出现，且每次都被新的证据加固。</p>
+
+  <ol>
+    <li><strong>先建"能否定自己"的流程，再找信号。</strong>M3 用一次失败验证了这条：流程越早建成，试错越便宜。</li>
+    <li><strong>回测的主要敌人是测量误差，不是模型复杂度。</strong>前视、幸存者、复权、费用、执行时点，任何一项错了，后面全错。</li>
+    <li><strong>数据要冻结、要哈希、要能自证。</strong>供应商的复权价是参考实现，不是真值；真值是交易所的公司行动记录。</li>
+    <li><strong>账本必须能从委托重建。</strong>不能重建的账本等于手写数字，只能用来讲故事。</li>
+    <li><strong>成本决定策略生死。</strong>5bp 与 20bp 之间就足以让一个策略从"还能看"变成"不值得做"。</li>
+    <li><strong>降仓不等于择时。</strong>后验匹配实验说明：趋势策略这三年的收益，用固定低仓位也能拿到，而且更高。</li>
+    <li><strong>负结果要留在报告里。</strong>2026 样本外三个口径全部落后，这件事本身就是平台最有价值的输出。</li>
+    <li><strong>个人的优势是"可以不做"。</strong>资金小、无排名、能等，决定了该去机构嫌小、嫌脏、嫌慢的地方。</li>
+    <li><strong>美股赢在可执行性，A 股赢在局部无效性。</strong>对没有信息与执行优势的个人，前者更理性。</li>
+    <li><strong>工程规模要匹配策略数量。</strong>当策略池只有一条规则时，维护一套 DSR 流水线不如维护一份能跑的对账。</li>
+  </ol>
+
+  <div class="callout">
+    <span class="t">把这些共识压缩成一句</span>
+    在个人量化的早期，最稀缺的不是想法，而是<strong>可信的反馈</strong>；平台的全部设计，都是为了把反馈做得更快、更便宜、更不容易自欺。
+  </div>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">14</span>路线图</h1>
+  <p class="lead">按"是否影响结论可信度"排序，而不是按"是否有趣"。</p>
+
+  <h2>P0 · 现在就该做（影响可信度）</h2>
+  <table>
+    <thead><tr><th style="width:28%">任务</th><th>做法</th><th style="width:26%">验收</th></tr></thead>
+    <tr><td>补齐历史分红事件</td><td>用 SSGA 官方 xlsx 重建 SPY/BIL 的全部除息记录（SPY 136 条、BIL 233 条），替换当前只含 2026 年的 <span class="mono">events-*.json</span></td><td>自算复权因子与 Yahoo 全区间逐日一致（&lt; 1e-4 bp），且新分红不再追溯改写历史</td></tr>
+    <tr><td>把税纳入口径</td><td>股息按 30% 预扣（香港居民）另算一版；资本利得暂不计</td><td>报告同时给出"税前/税后"两列，差额可解释</td></tr>
+    <tr><td>滑点标定</td><td>用 IBKR paper 成交记录或 SPY 分钟数据估计实际价差</td><td>5bp 假设被替换为可测量分布，或明确标注"未标定"</td></tr>
+    <tr><td>DSR 最小实现</td><td>即使只有一条规则，也记录试验次数并计算收缩夏普</td><td>报告中每个策略附 N 与 DSR</td></tr>
+  </table>
+
+  <h2>P1 · 值得做（扩展能力）</h2>
+  <ul>
+    <li><strong>分钟级执行研究</strong>：用 SPY 分钟数据检验"10:00 入场、VWAP、15:55 平仓"能否改善事件 overlay。</li>
+    <li><strong>IBKR 模拟盘对接</strong>：委托文件导出已通（BasketTrader CSV，见 4.6）；下一步是从"生成文件"升级到"读回成交与持仓、自动对账"，仍不自动下单。</li>
+    <li><strong>卫星策略研究框架</strong>：小市值价值/反转与 PEAD 各建一个独立项目，复用现有冻结与归档机制。</li>
+    <li><strong>CI 与类型检查</strong>：40 项测试进 CI；给核心模块加类型标注。</li>
+    <li><strong>决策记录制度化</strong>：每个策略变更写一条 D 编号记录（背景、假设、回测、限制）。</li>
+  </ul>
+
+  <h2>P2 · 以后再说（不急于做）</h2>
+  <ul>
+    <li>多资产扩展（QQQ、TLT、GLD）——先证明单资产上的方法有效。</li>
+    <li>组合优化器——在只有两只标的时，权重空间太小，优化器容易变成过拟合工具。</li>
+    <li>网页端图表增强、移动端适配——不影响结论，属于体验优化。</li>
+    <li>公开数据集与社区——涉及数据许可，需要先确认再分发。</li>
+  </ul>
+
+  <div class="callout warn">
+    <span class="t">一条不建议做的事</span>
+    不要为了"让结果好看"而扩大搜索空间。当前的 40 项测试与三条对照已经足够支撑一个诚实的结论；在没有新的数据维度（分钟线、基本面、另类数据）之前，增加策略数量的边际收益低于增加测量精度的收益。
+  </div>
+</section>
+
+<section class="sheet">
+  <h1><span class="num">A</span>附录：术语与口径</h1>
+  <table>
+    <thead><tr><th style="width:22%">术语</th><th>本文含义</th></tr></thead>
+    <tr><td>趋势策略</td><td>以 SPY 的长期趋势为开关，向上持有 SPY、向下转入 BIL，月度调仓，不做空</td></tr>
+    <tr><td>固定 70.8%</td><td>SPY 70.8% + BIL 29.2%，月度再平衡，不做任何判断的对照组合</td></tr>
+    <tr><td>后验匹配</td><td>用趋势策略实现的平均波动率反推一个固定仓位，用来区分"择时"与"降仓"</td></tr>
+    <tr><td>最大回撤</td><td>净值从历史峰值到后续谷底的最大跌幅；恢复天数按日历日计</td></tr>
+    <tr><td>计持仓</td><td>按权益类资产市值占账户总值的比例逐日计算，再取全区间均值</td></tr>
+    <tr><td>复权价</td><td>把分红与拆股调整回历史价格，使收益率连续；本文用自算因子，不用供应商 adjclose</td></tr>
+    <tr><td>DSR</td><td>Deflated Sharpe Ratio，对多次试验后的夏普做收缩，阈值通常取 0.95</td></tr>
+    <tr><td>PIT 宇宙</td><td>Point-in-Time，只用当日可知的成分与财务数据，避免幸存者偏差</td></tr>
+    <tr><td>Purged K-Fold</td><td>交叉验证时剔除与验证集重叠的训练样本，并留出禁运期，防止标签泄漏</td></tr>
+  </table>
+
+  <h2>B · 复现命令</h2>
+  <p>在 <span class="mono">/Users/freedom/项目/QUANT</span> 下，用 Python 3.11+ 执行：</p>
+  <table>
+    <thead><tr><th style="width:46%">命令</th><th>作用</th></tr></thead>
+    <tr><td class="mono">python quant.py research</td><td>趋势/持有/成本/起点四组研究 + 组合对照</td></tr>
+    <tr><td class="mono">python quant.py risk</td><td>0–100% 仓位的收益、回撤与恢复天数</td></tr>
+    <tr><td class="mono">python quant.py paper --capital 10000</td><td>整股模拟并逐日对账</td></tr>
+    <tr><td class="mono">python quant.py paper --snapshot 2026-11-24-35b515c7cbb4</td><td>用冻结快照回放 2026 年</td></tr>
+    <tr><td class="mono">python quant.py refresh 2026-11-24</td><td>取数、生成带哈希的快照、追加回放</td></tr>
+    <tr><td class="mono">python -m unittest</td><td>40 项单元测试（11 个模块）</td></tr>
+    <tr><td class="mono">网页「IBKR 委托」→ 下载 CSV</td><td>生成单笔 TWS BasketTrader 限价委托文件</td></tr>
+    <tr><td class="mono">python web_platform.py --open</td><td>启动本机网页工作台（8765–8784 自动选端口）</td></tr>
+    <tr><td class="mono">python web_platform.py --port 8766</td><td>固定端口启动，便于收藏或反代</td></tr>
+    <tr><td class="mono">python web_platform.py --package-only</td><td>重新生成 <span class="mono">docs/quant-workspace.zip</span></td></tr>
+    <tr><td class="mono">python public_release.py</td><td>生成 GitHub Pages 发布包</td></tr>
+  </table>
+
+  <h2>C · 口径与免责</h2>
+  <ul>
+    <li>所有历史收益均为<strong>事后复算</strong>，不代表未来；样本区间短，且只覆盖一次快速下跌与一次慢熊。</li>
+    <li>回测假设：次日收盘成交、只做多、单边 5bp（注明者除外）、现金零利息、股息再投资、无税。</li>
+    <li>模拟账户假设：整股、拒单不扣现金、除息日前收盘持股派息、股息不复利。</li>
+    <li>2026 样本外为<strong>未经任何参数调整</strong>的结果；研究与模拟两种口径的差异已在 5.4 节说明。</li>
+    <li>本文档是工程与研究记录，不构成投资建议；所有外部数据源的许可与条款需单独确认，尤其是行情数据在公开材料中的再分发。</li>
+  </ul>
+
+  <div class="footnote">
+    文档依据：本机 17 个 DSH 会话记录（2026-11-15 至 2026-11-26）、当前工作区 18 个模块与 11 个测试文件（40 项测试）、
+    <span class="mono">reports/</span> 下 2026-11-24 快照与 22 个 CSV 的复算结果、<span class="mono">DATA-SOURCES.md</span>（407 行）。
+    文中所有收益、回撤、恢复天数均为本次重新计算所得，未直接引用历史对话中的数字。
+  </div>
+  <div style="margin-top:9mm;padding-top:3mm;border-top:.4pt solid #d8dee6;display:flex;justify-content:space-between;font-size:8pt;color:#8b98a5">
+    <span>全文完 · 2026-11-26</span>
+    <span>HTML 排版 / Chrome 打印生成 · A4 23 页</span>
+  </div>
+</section>
+
+</body>
+</html>

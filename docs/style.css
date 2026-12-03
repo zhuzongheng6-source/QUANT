@@ -25,3 +25,4 @@ nav a:focus-visible{outline:2px solid #17644b;outline-offset:-2px}
 #runChart:not([hidden]){display:block;width:100%;height:190px}
 #runChartMetric{max-width:220px}
 .connection [role="status"]{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#companyForm{flex-wrap:wrap}#companyPage details{margin:12px 0}#companyPage summary{cursor:pointer}#companyPage .scroll{max-width:100%;overflow:auto}#companyPage td{max-width:32rem;overflow-wrap:anywhere}#companyPage{min-width:0}nav{flex-wrap:wrap}

@@ -1,4 +1,6 @@
 """Private loopback service for the public static QUANT frontend."""
+from urllib.parse import parse_qsl, urlsplit
+import equity_web
 import argparse
 import errno
 import csv
@@ -143,6 +145,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.trusted_host():
             return self.payload(403, {"error":"主机名不匹配"})
+        if self.path == "/api/market-status":
+            path = WORKSPACE_ROOT / "data/us-equities/daily/status.json"
+            return self.payload(200,json.loads(path.read_text()) if path.exists() else {})
+        if urlsplit(self.path).path == "/api/company":
+            try:
+                params = dict(parse_qsl(urlsplit(self.path).query, max_num_fields=4))
+                return self.payload(200, equity_web.lookup(params))
+            except ValueError as exc:
+                return self.payload(400, {"error": str(exc)})
+            except (ImportError, FileNotFoundError):
+                return self.payload(503, {"error": "个人数据库或 DuckDB 未就绪，请从本机 QUANT 工作区启动。"})
+            except Exception:
+                self.log_error("Company database query failed",)
+                return self.payload(503, {"error": "个人数据库读取失败，请检查快照版本或稍后重试。"})
         if self.path == "/api/state":
             return self.payload(200, dict(platform="quant-local", datasets=datasets(),
                                           workspace_label=WORKSPACE_ROOT.name,
