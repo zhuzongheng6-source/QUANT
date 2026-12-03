@@ -7,14 +7,14 @@
 在项目根目录执行以下命令。第一行填你自己环境中的 Python 解释器绝对路径，要求 Python 3.11 或以上。下面使用本项目的本机路径作为示例。
 
 ```bash
-QUANT_PYTHON=/path/to/quant-env/bin/python
+QUANT_PYTHON=/Users/freedom/miniforge3/envs/myroot/bin/python
 "$QUANT_PYTHON" -m pip install -r requirements-web.txt
 "$QUANT_PYTHON" web_platform.py --open
 ```
 
 浏览器会打开本地地址，通常是 `http://127.0.0.1:8765/`。如果端口被占用，以终端显示的地址为准。终端也会显示个人资料目录。首次安装通常使用 `~/QUANT-Workspace`，已有工作区会沿用本机配置。要单独保存本次练习，可在启动命令前设置，例如 `QUANT_WORKSPACE_DIR="$HOME/QUANT-Training" "$QUANT_PYTHON" web_platform.py --open`。
 
-在启动终端按 Ctrl+C 停止服务。
+macOS 上已配置上述示例解释器的成员也可以双击 `启动量化网页.command`。在启动终端按 Ctrl+C 停止服务。
 
 ## 2. 跑一次研究回测
 

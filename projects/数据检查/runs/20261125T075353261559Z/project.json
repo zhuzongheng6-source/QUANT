@@ -1,0 +1,8 @@
+{
+  "dataset": "base",
+  "sha256": {
+    "spy.json": "5f286e759516d2471b427cc6c593183a2e78197d1082bed0b805d7f457c3fbd5",
+    "bil.json": "2f9de80b9ef797e6e0c2f8cb39ce38fc7c4cc0ca63fe11785f792942299ebabf",
+    "sp500.csv": "b9fb7ecc43ea5cbf36823692cc6ec4542b828dbe9f6e38dd1f0aca2f44d8d095"
+  }
+}

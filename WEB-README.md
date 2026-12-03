@@ -90,3 +90,16 @@ if plan["orders"]:
 生成的 IBKR 文件会在本机保存副本，并在 CSV 的 OrderRef 列写入参考号。展开「委托文件记录」可查看最近生成的文件并重新下载同一份。此记录反映文件生成时间，券商是否已接收或成交请在 TWS 核对。账户由你在 TWS 中选择。
 
 在 TWS 核对后，可在「委托文件记录」点击「记录回报」，填写状态和累计成交整股数。每条手动回报保存在本地委托文件记录中，页面显示最后一次记录。撤销时可保留已经成交的股数。回报未与 IBKR 自动同步，当前支持整股状态，账户和成交均以 TWS 为准。
+
+### 个人库每日更新（macOS）
+
+登录当前 Mac 后，系统服务 `local.quant.market-daily` 每天香港时间 07:30 启动，每小时检查欠账。睡眠后唤醒、重新登录时按纽约已收盘交易日补齐。作业独立于 Codex 和网页。运行机当前时区应为香港；控制命令在 QUANT 项目目录运行：
+
+```bash
+/Users/freedom/miniforge3/envs/myroot/bin/python tools/market_agent.py status
+/Users/freedom/miniforge3/envs/myroot/bin/python tools/market_agent.py run
+/Users/freedom/miniforge3/envs/myroot/bin/python tools/market_agent.py pause
+/Users/freedom/miniforge3/envs/myroot/bin/python tools/market_agent.py resume
+```
+
+本机自选 ETF 在个人数据目录 `data/us-equities/daily/etfs.txt` 中，每行一个交易所代码。默认 SPY、BIL；SPY 同时为质量检查提供参照交易日，始终同步。新增 ETF 首次补历史，其余 ETF 的既有归档可查询。状态和日志位于同目录；按日失败清单位于 `raw/daily/YYYY-MM-DD/failures.json`。各来源的限流等待独立记录，下一次系统触发时检查。运行中网页读取上次已发布版本，完成后重新查询即可见新数据。
